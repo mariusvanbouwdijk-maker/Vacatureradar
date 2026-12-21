@@ -15,9 +15,11 @@ def past(woord, tekst):
 
 
 def regio(p, voorkeur):
+    l = p.lower()
+    if any(x in l for x in voorkeur):
+        return "pref"
     if NL.search(p) or _nl2.search(p):
-        l = p.lower()
-        return "pref" if any(x in l for x in voorkeur) else "ver"
+        return "ver"
     return "eu" if EU.search(p) else ""
 
 
@@ -31,7 +33,7 @@ def plaats_kort(p):
 
 def titel_weg(titel, c):
     l = f" {titel.lower()} "
-    if any(past(x, l) for x in c["titel_toch"]):
+    if any(past(x, l) for x in c["titel_toch"] + c.get("altijd", [])):
         return ""
     for reden, ws in c["titel_weg"].items():
         for x in ws:
@@ -52,6 +54,8 @@ def thema(titel, tekst, dienst, c):
         if dienst and k == "beleid" and re.search(r"analyse|weging|inlichting|osint", l):
             return "intel"
         return k
+    if any(past(x, l) for x in c.get("altijd", [])):
+        return "programma"
     if tekst:  # alleen bij het Rijk: titels zijn daar vaak algemeen
         t = tekst.lower()
         n = {k: sum(min(4, t.count(x)) for x in o["woorden"] if len(x) > 6) * o["waarde"] for k, o in c["onderwerpen"].items() if k in ("intel", "beleid", "crisis", "programma", "security")}

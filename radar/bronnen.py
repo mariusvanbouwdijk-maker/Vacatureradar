@@ -10,8 +10,7 @@ from .web import Web
 
 
 def greenhouse(w, b, c):
-    host = "boards-api.eu.greenhouse.io" if b.get("eu") else "boards-api.greenhouse.io"
-    basis = f"https://{host}/v1/boards/{b['code']}/jobs"
+    basis = f"https://boards-api.greenhouse.io/v1/boards/{b['code']}/jobs"
     uit = []
     for j in w.haal(basis).json()["jobs"]:
         uit.append({"t": j["title"], "p": (j.get("location") or {}).get("name", ""), "u": j["absolute_url"], "post": datum(j.get("first_published") or j.get("updated_at")), "_api": f"{basis}/{j['id']}"})
@@ -125,7 +124,7 @@ def pagina(w, b, c):
     uit, url, patroon = {}, b["url"], re.compile(b["link"])
     eigen = url.split("?")[0].rstrip("/")
     for n in range(1, b.get("paginas", 1) + 1):
-        a = w.haal(url if n == 1 else url + ("&" if "?" in url else "?") + f"page={n}")
+        a = w.haal(url if n == 1 else url + ("&" if "?" in url else "?") + f"{b.get('bladeren', 'page')}={n - 1 if b.get('vanaf_nul') else n}")
         s, nieuw = BeautifulSoup(a.text, "lxml"), 0
         for l in s.find_all("a", href=True):
             u = urljoin(a.url, l["href"]).split("#")[0]
@@ -134,6 +133,10 @@ def pagina(w, b, c):
                 if u not in uit:
                     uit[u], nieuw = {"t": "", "p": b.get("plaats", ""), "u": u}, nieuw + 1
                 if len(t) > len(uit[u]["t"]) and not re.match(r"(lees|bekijk|read|view|apply|more|meer|solliciteer)", t, re.I):
+                    m = re.search(r"\s*werklocatie:\s*([A-Z][\w' ]+?)\s+werk", t)
+                    if m:
+                        uit[u]["p"] = m.group(1)
+                        t = t[:m.start()]
                     uit[u]["t"] = t[:140]
         if not nieuw:
             break
@@ -208,7 +211,8 @@ def rijk(w, b, c):
     if not gelukt:
         raise RuntimeError("de lijst met vacatures is leeg, de site is waarschijnlijk veranderd")
     wg = [x.lower() for x in c["rijk_werkgevers"]]
-    return [v for v in uit.values() if any(x in (v["org"] + " " + v["u"]).lower() for x in wg)]
+    code = re.compile(r"-(DEF|MIVD|AIVD|RDI|DICT)-20\d\d", re.I)
+    return [v for v in uit.values() if any(x in v["org"].lower() for x in wg) or code.search(v["u"])]
 
 
 def rijk_detail(w, b, v):

@@ -13,7 +13,7 @@ C, B, F = (json.loads((W / f).read_text("utf-8")) for f in ("instellingen.json",
 NU = dt.datetime.now(dt.timezone.utc)
 VANDAAG = NU.date().isoformat()
 TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie"}
-VERSIE = 1  # ophogen als de uitleesregels veranderen, dan wordt alles opnieuw bekeken
+VERSIE = hashlib.sha1(b"".join((W / "radar" / f).read_bytes() for f in ("tekst.py", "zeef.py", "__main__.py"))).hexdigest()[:8]  # andere regels: alles opnieuw bekijken
 DIENST = re.compile(r"\b(MIVD|AIVD)\b|Militaire Inlichtingen|Algemene Inlichtingen", re.I)
 KORT = [("MIVD", r"MIVD|Militaire Inlichtingen"), ("AIVD", r"AIVD|Algemene Inlichtingen"), ("NCTV", r"NCTV|Terrorismebestrijding"), ("NCSC", r"NCSC|Cyber Security Centrum"),
         ("DICTU", r"DICTU"), ("RDI", r"RDI\b|Digitale Infrastructuur"), ("BZ", r"Buitenlandse Zaken"), ("KMar", r"Marechaussee"), ("KW", r"Kustwacht"), ("JenV", r"Justitie en Veiligheid"),
@@ -46,7 +46,7 @@ def verwerk(b, v, c, w, cache):
         if b.get("streng") and th not in ("crisis", "security"):
             return None, "Ander onderwerp"
     i, oud = nr(v["u"]), cache.get(nr(v["u"]))
-    if oud and oud.get("ver") == VERSIE and oud.get("op", "") > dagen(VANDAAG, -7) and oud.get("t") == v["t"]:
+    if oud and oud.get("ver") == c["_ver"] and oud.get("op", "") > dagen(VANDAAG, -7) and oud.get("t") == v["t"]:
         if oud.get("reden"):
             return None, oud["reden"]
         n = dict(oud["v"])
@@ -57,7 +57,7 @@ def verwerk(b, v, c, w, cache):
     if "html" not in v and b["via"] in DETAIL:
         v.update({k: x for k, x in DETAIL[b["via"]](w, b, v).items() if x})
     n, reden = maak(b, v, c, rijk, dienst, i)
-    cache[i] = {"ver": VERSIE, "op": VANDAAG, "t": v["t"], "reden": reden, "v": n}
+    cache[i] = {"ver": c["_ver"], "op": VANDAAG, "t": v["t"], "reden": reden, "v": n}
     return n, reden
 
 
@@ -95,7 +95,7 @@ def maak(b, v, c, rijk, dienst, i):
         org = kort if kort in ("MIVD", "AIVD", "NCTV", "NCSC", "DICTU") else org
     return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Overheid" if rijk else TYPE[b["type"]], "t": v["t"].strip(), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
             "lane": zeef.baan(v["t"], th), "th": th, "exp": exp, "jr": jr, "ex": ex, "tech": tekst.technisch(eis), "sch": v.get("sch") or 0,
-            "sal": v.get("sal") or tekst.salaris(alles), "h": v.get("h", ""), "c": ct_c, "ct": (v.get("ct") if rijk else "") or ct, "post": v.get("post", ""), "dl": v.get("dl", ""),
+            "sal": v.get("sal") or tekst.salaris(alles), "h": v.get("h", ""), "c": ct_c, "ct": (v.get("ct") if rijk else "") or ct, "post": v["post"] if v.get("post", "") > dagen(VANDAAG, -400) else "", "dl": v.get("dl", ""),
             "start": tekst.start(alles), "tr": int(trainee), "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
 
 
@@ -119,7 +119,7 @@ def lees(b, c, cache):
             if n:
                 uit.append(n)
             else:
-                weg.append([v["t"], v.get("org") or b["naam"], reden])
+                weg.append([v["t"][:110], v.get("org") or b["naam"], reden, v["u"]])
         st.update(ok=True, past=len(uit))
         if ruw and mis and mis >= len(ruw):
             raise RuntimeError("geen enkele vacature is te openen")
@@ -200,17 +200,19 @@ def main():
     if key and (VORIG / "mijn.enc").exists():
         try:
             m = slot.open_(json.loads((VORIG / "mijn.enc").read_text()), key)
-            extra = [x for x in ((m.get("set") or {}).get("zoek") or {}).get("v", []) if isinstance(x, str)]
-            c["zoektermen_rijk"] += extra[:15]
+            lijst = lambda k: [x.strip().lower() for x in str(((m.get("set") or {}).get(k) or {}).get("v") or "").split(",") if len(x.strip()) > 2]
+            c["zoektermen_rijk"] += lijst("zoek")[:15]
+            c["altijd"] = lijst("erbij")[:30]
         except Exception:
             pass
+    c["_ver"] = VERSIE + hashlib.sha1(json.dumps(c, sort_keys=True).encode()).hexdigest()[:8]
     bs = [b for b in B["bronnen"] if b.get("aan", True) and b["via"] in WIJZE]
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda b: lees(b, c, cache), bs))
     stv, vv = vooruit(Web())
 
     was = {v["id"]: v for v in oud["vac"]}
-    eerste = {v["id"]: v.get("eerst", VANDAAG) for v in oud["vac"] + oud["arch"]}
+    eerste = {v["id"]: v.get("eerst") or VANDAAG for v in oud["vac"] + oud["arch"]}
     vorige = {s["naam"]: s for s in vs.get("bronnen", [])}
     vac, arch, weg, bron_van = {}, {v["id"]: v for v in oud["arch"]}, [], {}
     status = []
@@ -222,7 +224,7 @@ def main():
         st["goed_op"] = NU.isoformat(timespec="minutes") if st["ok"] else vor.get("goed_op", "")
         for v in uit:
             v["bron"] = b["naam"]
-            v["eerst"] = eerste.get(v["id"], VANDAAG)
+            v["eerst"] = eerste.get(v["id"], NU.isoformat(timespec="minutes"))
             vac.setdefault(v["id"], v)
         if not st["ok"]:
             for v in was.values():
@@ -236,8 +238,8 @@ def main():
     # dubbele: zelfde titel en werkgever op meerdere plaatsen
     zien, los = {}, []
     for v in sorted(vac.values(), key=lambda v: {"pref": 0, "ver": 1, "eu": 2}[v["r"]]):
-        k = (v["o"], re.sub(r"\W+", "", v["t"].lower()), v["sch"])
-        if k in zien and v["ty"] not in ("Overheid", "Inlichtingendienst"):
+        k = (v["o"], re.sub(r"\W+", "", v["t"].lower()), v["sch"]) + ((v["p"], v["dl"]) if v["sch"] else ())
+        if k in zien:
             continue
         zien[k] = v
         if v["dl"] and v["dl"] < VANDAAG:
@@ -253,9 +255,11 @@ def main():
     grens = dagen(VANDAAG, -120)
     arch = [{k: v.get(k) for k in ("id", "t", "o", "ty", "u", "dicht", "eerst", "th", "p")} for v in arch.values() if v.get("dicht", VANDAAG) >= grens and v["ty"] != "Inlichtingendienst"]
     tel = {}
-    for t, o, r in weg:
+    for t, o, r, u in weg:
         tel[r] = tel.get(r, 0) + 1
-    bijna = [x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Ander onderwerp", "Andere salarisschaal")][:60]
+    # wat net afviel, zodat je kunt zien of de zeef te streng is
+    uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan") and not (x[2] == "Te senior" and re.search(r"senior|director|head of", x[0], re.I))}
+    bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[2] == "Te senior", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
              "bronnen": status, "vooruit": vv, "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}

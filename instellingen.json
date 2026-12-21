@@ -101,7 +101,11 @@
         "program associate",
         "programmacoördinator",
         "projectcoördinator",
-        "programmasecretaris"
+        "programmasecretaris",
+        "project management",
+        "programme management",
+        "program management",
+        "proposal manager"
       ]
     },
     "product": {
@@ -145,7 +149,10 @@
         "facility security",
         "abdo",
         "abro",
-        "security specialist"
+        "security specialist",
+        "informatie beveiliging",
+        "security & compliance",
+        "corporate security"
       ]
     },
     "handel": {
@@ -230,7 +237,17 @@
       "logisti",
       "kwaliteitscontrol",
       "quality",
-      "hse"
+      "hse",
+      "ils ",
+      "netwerk",
+      "ict beheer",
+      "it manager",
+      "installatie",
+      "bouwen",
+      "interceptie",
+      "safety",
+      "airworthiness",
+      "configuration manager"
     ],
     "HR, finance of administratie": [
       "recruit",
@@ -280,7 +297,15 @@
       "belasting",
       "rechercheur",
       "centralist",
-      "beveiliger"
+      "beveiliger",
+      "competentiemanager",
+      "menskracht",
+      "acquisiteur",
+      "organisatieadviseur",
+      "loopbaan",
+      "compensation",
+      "bedrijfsvoering",
+      "informatiehuishouding"
     ],
     "Verkoop met targets": [
       "account executive",

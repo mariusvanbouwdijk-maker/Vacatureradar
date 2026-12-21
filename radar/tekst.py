@@ -8,7 +8,7 @@ ROL = re.compile(r"^(dit ga je doen|wat ga (je|jij) doen|functieomschrijving|wat
 EIS = re.compile(r"^(dit vragen wij|wat vragen|requirements?|what you.?ll need|what (you|we).{0,12}(bring|need|look)|who you are|"
                  r"wat (neem|breng) (je|jij)|jouw profiel|wie (ben|zoeken)|functie-?eisen|(your |key )?qualifications?|you should apply if|"
                  r"skills|your profile|profile|about you|you have|je hebt|wat wij van|wat verwachten|minimum|basic qual|preferred skills|"
-                 r"opleiding|ervaringseisen|kennis|what makes you)", re.I)
+                 r"opleiding|ervaringseisen|kennis|what makes you|what we (?:require|value))", re.I)
 EIND = re.compile(r"^(hier kom je|dit bieden|dit krijg je|what we offer|wat bieden|wij bieden|benefits|our offer|nice to have|preferred|about us|over ons|"
                   r"meer over|solliciteren|apply|how to apply|join |we offer|what.?s in it|bijzonderheden|relevante vacatures|arbeidsvoorwaarden|"
                   r"interesse|contact|equal|why join|wat krijg)", re.I)
@@ -62,10 +62,15 @@ def _blok(rs, kop):
     return []
 
 
+JIJ = re.compile(r"\b(you will|you.ll|as (a|an|our|the) |your |je (gaat|bent|helpt|werkt|leidt|adviseert|zorgt)|jij|ga je|ben je|als [a-z]+ )", re.I)
+
+
 def samenvatting(rs):
     b = _blok(rs, ROL) or [r for r in rs if len(r) > 90]
-    z = [r for r in b if len(r) > 55 and not re.search(r"cookie|javascript|about us|who we are|we are an equal|recruitment agenc", r, re.I)]
-    return _kort(" ".join(z[:3]), 260)
+    z = [r.strip("• ") for r in b if len(r) > 55 and not re.search(r"cookie|javascript|about us|who we are|we are an equal|recruitment agenc", r, re.I)]
+    i = next((n for n, r in enumerate(z[:8]) if JIJ.search(r)), 0)
+    zin = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-ZÉ‘'\"(])", " ".join(z[i:i + 3])) if not x.endswith("?") and not re.match(r"(imagine|solliciteer dan|stel je voor)", x, re.I)]
+    return _kort(" ".join(zin) or " ".join(z[:2]), 260)
 
 
 def eisen(rs):
@@ -74,28 +79,32 @@ def eisen(rs):
     for r in b[:40]:
         for d in re.split(r"\s*[•·]\s*|;\s+|(?<=\w)\s-\s(?=[A-Z])|(?<=[a-z).])\s*-(?=[A-Z][a-z])", r):
             d = d.strip(" -–•*;,")
-            if 18 < len(d) < 400 and not EIS.match(d[:18] + " ") or 40 < len(d) < 400:
+            if 18 < len(d) < 400 and not d.endswith((":", "?")) and not (EIS.match(d) and len(d) < 40):
                 st.append(_kort(d, 170))
-    return st[:6], " ".join(b)[:5000]
+    return st[:5], " ".join(b)[:5000]
 
 
 def _g(x):
     return int(x) if x.isdigit() else GETAL.get(x.lower(), 0)
 
 
-def jaren(t):
+def jaren(t, ruim=False):
+    """ruim=True binnen het eisenblok: daar telt '5+ years in radar' ook zonder het woord ervaring."""
     uit = []
     for m in JAAR.finditer(t):
         om = t[max(0, m.start() - 75):m.end() + 75]
-        if re.search(r"ervaring|experience|erfahrung|track record", om, re.I) and not RUIS.search(t[max(0, m.start() - 35):m.end() + 28]):
+        raak = re.search(r"ervaring|experience|erfahrung|track record", om, re.I)
+        if ruim and not raak:
+            raak = "+" in m.group(0) or re.match(r"\s*(in|of|as|running|leading|hands-on|relevant|working|binnen|als)\b", t[m.end():], re.I) or re.search(r"(minimum|minimaal|at least|ten minste)\s*$", t[max(0, m.start() - 14):m.start()], re.I)
+        if raak and not RUIS.search(t[max(0, m.start() - 35):m.end() + 28]):
             n = _g(m.group(1))
-            if 0 < n <= 12:
+            if 0 < n <= 25:
                 uit.append((n, re.sub(r"\s+", " ", m.group(0))))
     return max(uit) if uit else None
 
 
 def ervaring(titel, eis, alles, sch=0, maxj=4):
-    j = jaren(eis) or jaren(alles[:9000])
+    j = jaren(eis, True) or jaren(alles[:9000])
     if j:
         n, zin = j
         if n <= 2:
@@ -107,7 +116,7 @@ def ervaring(titel, eis, alles, sch=0, maxj=4):
         return "laag", None, "Instapniveau volgens de titel"
     if re.search(r"enige (werk)?ervaring|eerste (relevante )?werkervaring|recent(ly)? graduat|pas afgestudeerd|entry.level|some experience|geen ervaring", eis or alles, re.I):
         return "laag", None, "Weinig ervaring gevraagd"
-    if re.search(r"ruime (werk|praktijk)?-?\s?ervaring|extensive experience|proven track record|aantoonbare praktijkervaring|significant experience|je bent ervaren|ervaren (?:professional|adviseur|analist)", eis or alles, re.I):
+    if re.search(r"ruime (werk|praktijk)?-?\s?ervaring|extensive experience|substantial experience|proven track record|experienced (?:project|programme|program|product|security)|aantoonbare praktijkervaring|significant experience|je bent ervaren|ervaren (?:professional|adviseur|analist)", eis or alles, re.I):
         return "ruim", None, "Vraagt ruime ervaring"
     if sch >= 12:
         return "boven", None, "Schaal " + str(sch) + " wijst op een zwaardere functie"
@@ -115,7 +124,7 @@ def ervaring(titel, eis, alles, sch=0, maxj=4):
 
 
 TECH = re.compile(r"(degree|diploma|opleiding|background|achtergrond|studie|master|bachelor|bsc|msc)[^.;•]{0,80}(engineering|technical|technische|computer science|informatica|physics|natuurkunde|"
-                  r"electrical|mechanical|aerospace|elektrotechniek|werktuigbouw|ict)|technisch(e)? (opleiding|achtergrond|studie)", re.I)
+                  r"electrical|mechanical|aerospace|elektrotechniek|werktuigbouw|ict)|technisch(e)? (opleiding|achtergrond|studie|bagage|expert)|gedegen technische", re.I)
 BREED = re.compile(r"business|bedrijfskund|bestuurskund|political|politic|social|international relations|internationale betrekkingen|veiligheidskunde|communication|"
                    r"any (field|discipline)|related field|willekeurige|management studies|rechten|law", re.I)
 
@@ -171,8 +180,9 @@ def datum(t):
 
 
 def start(t):
-    m = re.search(r"(?:start(?:datum|date|ing)?|begin|per|vanaf|from|commencing)[^.\n]{0,30}?((?:\d{1,2}\s+)?(?:" + "|".join(MND + MEN) + r")\s+20\d\d)", t, re.I)
-    return m.group(1) if m else ""
+    """Alleen als er echt een startdatum van de baan staat, niet een sluitdatum."""
+    m = re.search(r"\b(?:startdatum|start date|ingangsdatum|in dienst (?:per|vanaf)|(?:je |we )?start(?:en|t)? (?:je )?(?:per|op|in|vanaf|on)|starting (?:in|on|from))[^.\n]{0,18}?((?:\d{1,2}\s+)?(?:" + "|".join(MND + MEN) + r")\s+20\d\d)", t, re.I)
+    return m.group(1).lower() if m else ""
 
 
 def salaris(t):
