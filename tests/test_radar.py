@@ -1,0 +1,42 @@
+"""Test het script zonder internet: versleutelen, archiveren, kapotte bronnen, eigen keuzes. Gebruik: python tests/test_radar.py"""
+import json, os, shutil, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import radar.__main__ as m
+from radar import slot, tekst, zeef
+T = Path(tempfile.mkdtemp()); m.UIT, m.VORIG = T / "uit", T / "vorig"; m.VORIG.mkdir()
+m.B = {"bronnen": [{"naam": n, "type": t, "kort": n[0], "via": "nep"} for n, t in (("Alfa", "schaal"), ("Beta", "groot"), ("Gamma", "rijk"))]}
+HTML = "<h2>The role</h2><p>As our Project Manager you will coordinate defence projects with customers and partners across Europe every day.</p><h2>Requirements</h2><ul><li>2-4 years of experience in projects</li><li>Bachelor degree in business or political science</li></ul>"
+PAG = {"Alfa": [{"t": "Project Manager (m/f/d)", "p": "Delft, Netherlands", "u": "https://a/1", "html": HTML, "post": m.VANDAAG}, {"t": "Senior Engineer", "p": "Delft", "u": "https://a/2", "html": ""}, {"t": "Mission Lead Operations", "p": "Utrecht", "u": "https://a/3", "html": HTML}],
+       "Beta": [{"t": "Public Affairs Officer", "p": "Den Haag", "u": "https://b/1", "html": HTML}, {"t": "Project Manager", "p": "Austin, Texas", "u": "https://b/2", "html": HTML}, {"t": "Programme Manager", "p": "Berlin", "u": "https://b/3", "html": HTML.replace("2-4", "10+")}],
+       "Gamma": [{"t": "Medewerker wegingsnotities", "p": "Frederikkazerne", "u": "https://g/x-MIVD-2026-1", "org": "Ministerie van Defensie, MIVD", "sch": 10, "html": HTML}, {"t": "Beleidsadviseur", "p": "Den Haag", "u": "https://g/y", "org": "Ministerie van Defensie", "sch": 13, "html": HTML}]}
+m.WIJZE["nep"] = lambda w, b, c: [dict(x) for x in PAG[b["naam"]]] if PAG[b["naam"]] is not None else 1 / 0
+m.vooruit = lambda w, oud: ({"naam": "Vooruitblik en events", "ok": True, "gelezen": 1, "past": 0, "melding": "", "type": "rijk"}, {"straks": [], "later": [], "events": [], "open_sollicitatie": []})
+def ronde(ww="een lang wachtwoord hier"):
+    os.environ["RADAR_WACHTWOORD"], os.environ["RADAR_TOKEN"] = ww, "geheimtoken"
+    m.main(); r = (m.UIT / "state.enc").read_text(); p = json.loads(r)
+    for f in m.UIT.iterdir(): assert "geheimtoken" not in f.read_text() and "wegingsnotities" not in f.read_text().lower(), f"leesbaar in {f.name}"
+    for f in m.UIT.iterdir(): shutil.copy(f, m.VORIG / f.name)
+    return slot.open_(p, slot.sleutel(ww, slot.un(p["zout"]))), p
+s, p1 = ronde(); t = {v["t"]: v for v in s["vac"]}
+assert set(t) == {"Project Manager", "Public Affairs Officer", "Medewerker wegingsnotities"}, set(t)
+assert t["Project Manager"]["exp"] == "laag" and t["Project Manager"]["ex"] == "Vraagt 2 tot 4 jaar" and t["Project Manager"]["r"] == "pref" and s["token"] == "geheimtoken"
+assert t["Medewerker wegingsnotities"]["ty"] == "Inlichtingendienst" and t["Medewerker wegingsnotities"]["th"] == "intel"
+k = slot.sleutel("een lang wachtwoord hier", slot.un(p1["zout"]))
+(m.VORIG / "mijn.enc").write_text(json.dumps(slot.dicht({"set": {"erbij": {"v": "mission lead operations", "t": 1}, "zoek": {"v": "ondermijning", "t": 1}}}, k, slot.un(p1["zout"]))))
+PAG["Alfa"] = PAG["Alfa"][1:]; PAG["Gamma"] = PAG["Gamma"][1:]; PAG["Beta"].append({"t": "Crisis Manager", "p": "Rotterdam", "u": "https://b/9", "html": HTML})
+s, p2 = ronde(); t = {v["t"]: v for v in s["vac"]}
+assert p1["zout"] == p2["zout"], "zout moet gelijk blijven, anders klopt de onthouden sleutel niet"
+assert "Mission Lead Operations" in t and "Crisis Manager" in t and "T" in t["Crisis Manager"]["eerst"], t.keys()
+assert [v["t"] for v in s["arch"]] == ["Project Manager"], "dienst hoort niet in het archief"
+PAG["Beta"] = None; s, _ = ronde(); t = {v["t"] for v in s["vac"]}
+assert {"Public Affairs Officer", "Crisis Manager"} <= t and [b["naam"] for b in s["bronnen"] if not b["ok"]] == ["Beta"], "kapotte bron moet zijn vacatures houden"
+PAG["Beta"] = []; s, _ = ronde(); assert not next(b for b in s["bronnen"] if b["naam"] == "Beta")["ok"], "ineens leeg telt als kapot"
+s, p3 = ronde("een heel ander wachtwoord"); assert p3["zout"] != p1["zout"]
+os.environ["RADAR_WACHTWOORD"] = "kort"
+try: m.main(); raise AssertionError("te kort wachtwoord geaccepteerd")
+except SystemExit: pass
+for x, y in (("5+ years in radar", 5), ("minimaal twee jaar werkervaring", 2), ("de afgelopen 8 jaar in Nederland gewoond", None)): assert (tekst.jaren(x, True) or [None])[0] == y, x
+assert tekst.taal_te_ver([], "Fluent English and German") and not tekst.taal_te_ver([], "Fluent English, German is a plus")
+assert zeef.regio("Berlin, Germany", ["delft"]) == "eu" and zeef.regio("Austin, TX", ["delft"]) == ""
+print("alles goed")

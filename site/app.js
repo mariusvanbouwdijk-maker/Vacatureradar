@@ -234,7 +234,7 @@ function meer() {
   const g = Object.entries(mijn.m).filter(([, x]) => x.g).sort((x, y) => y[1].t - x[1].t); $('arch').innerHTML = g.map(([id, x]) => `<li>${esc(x.i.t)}, ${esc(x.i.o)}<button type="button" class="pill" data-back="${id}">Zet terug</button></li>`).join('') + X.arch.filter(v => !M(v.id).g).slice(-40).reverse().map(v => li(v.t + ', ' + v.o, 'Gesloten ' + nl(v.dicht))).join('') || li('Nog leeg', '');
   $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
   $('src').innerHTML = [...X.bronnen].sort((x, y) => x.ok - y.ok).map(b => b.ok ? li(b.naam, b.gelezen + ' gelezen, ' + b.past + ' op je radar') : li(b.naam, b.melding, 'bad')).join('') + X.zelf.map(([n, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a><span>Kijk zelf, de site laat de radar niet toe</span></li>`).join('');
-  $('out').innerHTML = X.bijna.map(([t, o, r, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(o)}. ${esc(r)}</span><button type="button" class="pill" data-erbij="${esc(t)}">Erbij</button></li>`).join('') || li('Nog leeg', '');
+  $('out').innerHTML = X.bijna.slice(0, 40).map(([t, o, r, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(o)}. ${esc(r)}</span><button type="button" class="pill" data-erbij="${esc(t)}">Erbij</button></li>`).join('') || li('Nog leeg', '');
   $('zoeknu').hidden = !X.token;
 }
 function detail(id) {
