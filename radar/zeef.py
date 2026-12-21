@@ -23,12 +23,37 @@ def regio(p, voorkeur):
     return "eu" if EU.search(p) else ""
 
 
+LANDEN = {"germany": "Duitsland", "united kingdom": "Verenigd Koninkrijk", "uk": "Verenigd Koninkrijk", "france": "Frankrijk", "belgium": "België", "denmark": "Denemarken", "sweden": "Zweden", "norway": "Noorwegen", "spain": "Spanje",
+          "italy": "Italië", "poland": "Polen", "austria": "Oostenrijk", "switzerland": "Zwitserland", "estonia": "Estland", "greece": "Griekenland", "ukraine": "Oekraïne", "portugal": "Portugal", "finland": "Finland", "ireland": "Ierland", "deutschland": "Duitsland"}
+
+
 def plaats_kort(p):
-    d = [x.strip(" ,") for x in re.split(r"\s*;\s*", p) if x.strip(" ,")]
+    m = re.search(r"\d+\w* te ([A-Z][\w' ]+)", p)
+    if m:
+        return m.group(1).strip()
+    if re.search("frederikkazerne", p, re.I):
+        return "Den Haag"
+    d = [x.strip(" ,") for x in re.split(r"\s*;\s*|\s+or\s+", p) if x.strip(" ,")]
     nl = [x for x in d if NL.search(x) or _nl2.search(x)]
-    d = list(dict.fromkeys(nl or [x for x in d if EU.search(x)] or d))
-    d = [re.sub(r",?\s*(the )?(netherlands|nederland|NLD|NL)$", "", x, flags=re.I).strip(" ,-") or "Nederland" for x in d]
-    return " of ".join(d[:2]) + (" e.a." if len(d) > 2 else "")
+    uit = []
+    for x in nl or [x for x in d if EU.search(x)] or d:
+        k = [y.strip() for y in x.split(",") if y.strip()]
+        if nl:
+            k = [y for y in k if not re.fullmatch(r"(the )?(netherlands|nederland)|nld?|(noord|zuid)-holland|utrecht", y, re.I) or y == k[0] and not re.search("netherl|nederl", y, re.I)] or ["Nederland"]
+            uit.append(k[0])
+        else:
+            land = next((LANDEN[y.lower()] for y in k if y.lower() in LANDEN), "")
+            uit.append(k[0] if not land or k[0].lower() in LANDEN else f"{k[0]}, {land}")
+    uit = list(dict.fromkeys(LANDEN.get(x.lower(), x) for x in uit))
+    if len(uit) > 1:
+        uit = list(dict.fromkeys(x.split(",")[0] for x in uit))
+    return " of ".join(uit[:2]) + (" en meer" if len(uit) > 2 else "")
+
+
+def titel_net(t):
+    t = re.sub(r"\((all genders?|[mfwvdx](/[mfwvdx]){1,3}|\d{5,7}|remote|hybrid)\)|\b[mfw]/[mfw]/[dx]\b", "", t, flags=re.I)
+    t = re.sub(r"\s+", " ", t).strip(" .,-–|")
+    return t[:1].upper() + t[1:]
 
 
 def titel_weg(titel, c):

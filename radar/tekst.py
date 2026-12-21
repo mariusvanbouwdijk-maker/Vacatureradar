@@ -69,7 +69,7 @@ def samenvatting(rs):
     b = _blok(rs, ROL) or [r for r in rs if len(r) > 90]
     z = [r.strip("• ") for r in b if len(r) > 55 and not re.search(r"cookie|javascript|about us|who we are|we are an equal|recruitment agenc", r, re.I)]
     i = next((n for n, r in enumerate(z[:8]) if JIJ.search(r)), 0)
-    zin = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-ZÉ‘'\"(])", " ".join(z[i:i + 3])) if not x.endswith("?") and not re.match(r"(imagine|solliciteer dan|stel je voor)", x, re.I)]
+    zin = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-ZÉ‘'\"(])", " ".join(z[i:i + 3])) if not x.endswith("?") and not re.match(r"(imagine|solliciteer dan|stel je voor|dan (is|zijn|zoek|ben)|naast (de ruim|\d)|if you believe|wil jij|ben jij)", x, re.I)]
     return _kort(" ".join(zin) or " ".join(z[:2]), 260)
 
 

@@ -33,11 +33,11 @@ def verwerk(b, v, c, w, cache):
     rijk = b["type"] == "rijk"
     if v.get("sch") and v["sch"] not in c["schalen_ophalen"]:
         return None, "Andere salarisschaal"
+    if not rijk and v.get("p") and not zeef.regio(v["p"], c["plaatsen_voorkeur"]) and not re.search(r"\d+ (locations|locaties)|remote", v["p"], re.I):
+        return None, "Buiten Europa"
     reden = zeef.titel_weg(v["t"], c)
     if reden:
         return None, reden
-    if not rijk and v.get("p") and not zeef.regio(v["p"], c["plaatsen_voorkeur"]) and not re.search(r"\d+ (locations|locaties)|remote", v["p"], re.I):
-        return None, "Buiten Europa"
     dienst = bool(DIENST.search(v.get("org", "") + " " + v["u"]))
     if not rijk:
         th = zeef.thema(v["t"], "", False, c)
@@ -72,7 +72,7 @@ def maak(b, v, c, rijk, dienst, i):
     if not r:
         return None, "Buiten Europa"
     trainee = bool(re.search(r"trainee|graduate program", v["t"], re.I))
-    th = zeef.thema(v["t"], alles if rijk else "", dienst, c) or ("intel" if dienst else "programma" if trainee else "")
+    th = zeef.thema(v["t"], alles if rijk else "", dienst, c) or ("pa" if dienst and re.search("accountmanager", v["t"], re.I) else "intel" if dienst else "programma" if trainee else "")
     if not th:
         return None, "Ander onderwerp"
     taal = tekst.taal_te_ver(rs, eis or alles[:6000])
@@ -93,10 +93,13 @@ def maak(b, v, c, rijk, dienst, i):
     if rijk:
         kort = next((k for k, p in KORT if re.search(p, org + " " + v["u"], re.I)), "RO")
         org = kort if kort in ("MIVD", "AIVD", "NCTV", "NCSC", "DICTU") else org
-    return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Overheid" if rijk else TYPE[b["type"]], "t": v["t"].strip(), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
+    begin = tekst.start(alles)
+    if begin and tekst.datum(begin) == v.get("dl"):
+        begin = ""
+    return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Overheid" if rijk else TYPE[b["type"]], "t": zeef.titel_net(v["t"]), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
             "lane": zeef.baan(v["t"], th), "th": th, "exp": exp, "jr": jr, "ex": ex, "tech": tekst.technisch(eis), "sch": v.get("sch") or 0,
             "sal": v.get("sal") or tekst.salaris(alles), "h": v.get("h", ""), "c": ct_c, "ct": (v.get("ct") if rijk else "") or ct, "post": v["post"] if v.get("post", "") > dagen(VANDAAG, -400) else "", "dl": v.get("dl", ""),
-            "start": tekst.start(alles), "tr": int(trainee), "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
+            "start": begin, "tr": int(trainee), "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
 
 
 def lees(b, c, cache):
@@ -258,10 +261,10 @@ def main():
     for t, o, r, u in weg:
         tel[r] = tel.get(r, 0) + 1
     # wat net afviel, zodat je kunt zien of de zeef te streng is
-    uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan") and not (x[2] == "Te senior" and re.search(r"senior|director|head of", x[0], re.I))}
-    bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[2] == "Te senior", x[1]))[:120]
+    uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan", "Te senior")}
+    bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
-             "bronnen": status, "vooruit": vv, "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship")},
+             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}
     tok = (os.environ.get("RADAR_TOKEN") or "").strip()
     if tok:
