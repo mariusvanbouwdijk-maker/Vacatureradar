@@ -2,7 +2,6 @@
 import datetime as dt, hashlib, json, os, re, sys, traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from bs4 import BeautifulSoup
 from . import slot, tekst, zeef
 from .bronnen import DETAIL, WIJZE
 from .web import Geblokkeerd, Web
@@ -135,39 +134,56 @@ def lees(b, c, cache):
     return st, uit, weg
 
 
-def vooruit(w):
-    """Kijkt of programma's al open zijn en haalt nieuwe events op."""
+def naam_uit(u):
+    t = re.sub(r"-(e|ewvn)?\d+$", "", u.rstrip("/").split("/")[-1]).replace("-", " ")
+    t = re.sub(r"\bhbowo\b", "(hbo of wo)", re.sub(r"\bwo\b", "(wo)", re.sub(r"\bvwo\b", "(vwo)", t)))
+    for a, b in (("inlichtingen en veiligheid", "Inlichtingen en Veiligheid"), ("inlichtingen veiligheid", "Inlichtingen en Veiligheid"), ("luchtmacht", "Luchtmacht"), ("marine", "Marine"), ("koninklijke", "Koninklijke"), ("defensity college", "Defensity College"), ("defensie", "Defensie"), (" kma", ""), (" kim", "")):
+        t = t.replace(a, b)
+    return t[:1].upper() + t[1:]
+
+
+def vooruit(w, oud):
+    """Werkt de data van programma's bij en volgt nieuwe functies en events van Defensie."""
     st = {"naam": "Vooruitblik en events", "type": "rijk", "ok": True, "gelezen": 0, "past": 0, "melding": ""}
     f = json.loads(json.dumps({k: F[k] for k in ("straks", "later", "events", "open_sollicitatie")}))
-    dicht, regel = re.compile(F["dicht"], re.I), re.compile(F["regel"], re.I)
-    fout = []
-    for x in f["straks"]:
-        if not x.pop("volg", False):
-            continue
-        try:
-            t = " ".join(tekst.regels(w.haal(x["url"]).text))
-            st["gelezen"] += 1
-            m = regel.search(t)
-            x["regel"] = re.sub(r"\s+", " ", m.group(0)).strip() if m else ""
-            x["open"] = bool(re.search(r"solliciteer (nu|direct)|nu solliciteren|apply now|schrijf je (nu )?in", t, re.I)) and not dicht.search(t)
-        except Exception as e:
-            fout.append(x["titel"])
+    dicht, regel, fout, overzicht = re.compile(F["dicht"], re.I), re.compile(F["regel"], re.I), [], []
     try:
-        a = w.haal(F["events_bron"])
-        s, bek = BeautifulSoup(a.text, "lxml"), {e["url"] for e in f["events"]}
-        for l in s.select("a[href*='/evenementen/']"):
-            u = ("https://werkenbijdefensie.nl" + l["href"]) if l["href"].startswith("/") else l["href"]
-            t = re.sub(r"\s+", " ", l.get_text(" ")).strip()
-            blok = l.find_parent(["li", "article"]) or l
-            d = tekst.datum(blok.get_text(" "))
-            h = blok.find(["h2", "h3", "h4"])
-            if u in bek or not d or d < VANDAAG or not any(x in (t + u).lower() for x in F["events_woorden"]):
-                continue
-            bek.add(u)
-            f["events"].append({"datum": d, "titel": (h.get_text(" ", strip=True) if h else t)[:90], "tekst": "Evenement van Defensie.", "let_op": "", "url": u})
-            st["past"] += 1
-    except Exception as e:
-        fout.append("events van Defensie")
+        overzicht = tekst.regels(w.haal(F["overzicht_rijk"]).text)
+        st["gelezen"] += 1
+    except Exception:
+        fout.append("traineeships van het Rijk")
+    for x in f["straks"]:
+        kop, volg = x.pop("kop", ""), x.pop("volg", False)
+        if kop and overzicht:
+            i = next((n for n, r in enumerate(overzicht) if kop.lower() in r.lower() and len(r) < 90), None)
+            r = next((r for r in overzicht[i + 1:i + 4] if re.search("sollicit", r, re.I)), "") if i is not None else ""
+            d = [tekst.datum(y) for y in re.findall(r"\d{1,2} [a-z]+ 20\d\d", r)]
+            x["regel"] = r[:180]
+            if len(d) == 2 and d[1] >= VANDAAG:
+                x.update(vanaf=d[0], tot=d[1], wanneer=f"{int(d[0][8:])} {tekst.MND[int(d[0][5:7]) - 1]}", jaar=d[0][:4])
+        if volg:
+            try:
+                t = " ".join(tekst.regels(w.haal(x["url"]).text))
+                st["gelezen"] += 1
+                m = regel.search(t)
+                x["regel"] = re.sub(r"\s+", " ", m.group(0)).strip(" •") + "." if m else ""
+                x["open"] = bool(re.search(r"solliciteer (nu|direct)|nu solliciteren|apply now|schrijf je (nu )?in", t, re.I)) and not dicht.search(t)
+            except Exception:
+                fout.append(x["titel"])
+    q, bekend = F["defensie"], {x["u"]: x["eerst"] for k in ("functies", "meer_events") for x in (oud.get("vooruit") or {}).get(k, [])}
+    al = {e["url"] for e in f["events"]}
+    for doel, lijst, ws in (("functies", "functies_lijst", "functies"), ("meer_events", "events_lijst", "events")):
+        f[doel] = []
+        try:
+            for u in dict.fromkeys(re.findall(r"<loc>\s*([^<\s]+)", w.haal(q[lijst]).text)):
+                st["gelezen"] += 1
+                if any(re.search(x, u) for x in q[ws]) and not any(x in u for x in q["niet"]) and u not in al:
+                    f[doel].append({"t": naam_uit(u), "u": u, "eerst": bekend.get(u) or (VANDAAG if bekend else "")})
+            f[doel].sort(key=lambda x: x["t"])
+            st["past"] += len(f[doel])
+        except Exception:
+            fout.append("functies van Defensie" if doel == "functies" else "events van Defensie")
+            f[doel] = (oud.get("vooruit") or {}).get(doel, [])
     f["events"] = sorted((e for e in f["events"] if e["datum"] >= VANDAAG), key=lambda e: e["datum"])
     if fout:
         st.update(ok=False, melding="niet gelezen: " + ", ".join(fout))
@@ -212,7 +228,7 @@ def main():
     bs = [b for b in B["bronnen"] if b.get("aan", True) and b["via"] in WIJZE]
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda b: lees(b, c, cache), bs))
-    stv, vv = vooruit(Web())
+    stv, vv = vooruit(Web(), oud)
 
     was = {v["id"]: v for v in oud["vac"]}
     eerste = {v["id"]: v.get("eerst") or VANDAAG for v in oud["vac"] + oud["arch"]}

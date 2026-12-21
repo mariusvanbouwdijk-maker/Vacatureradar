@@ -220,7 +220,9 @@ const isOpen = x => x.open || !!(x.vanaf && x.tot && dagen(x.vanaf) <= 0 && dage
 const li = (a, b, c = '') => `<li><span style="color:var(--ink)">${esc(a)}</span><span class="${c}">${esc(b)}</span></li>`;
 const kaartEv = (d, y, t, p, k, u, x = '') => `<li><p class="d">${esc(d)}<small>${esc(y)}</small></p><h3>${esc(t)}</h3>${x}<p>${esc(p)}</p><p class="k">${esc(k)}</p><a class="pill" href="${link(u)}" target="_blank" rel="noopener">Open pagina</a></li>`;
 function straks() {
-  $('soon').innerHTML = X.vooruit.straks.map(x => { const d = x.vanaf ? dagen(x.vanaf) : 999; return kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op, x.url, isOpen(x) ? '<p><span class="tag new">Nu open</span></p>' : d > 0 && d <= 21 ? `<p><span class="tag new">Nog ${mv(d, 'dag', 'dagen')}</span></p>` : '') }).join('');
+  $('soon').innerHTML = X.vooruit.straks.map(x => { const d = x.vanaf ? dagen(x.vanaf) : 999; return kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op + (x.regel ? ` Op de pagina staat nu: ${x.regel}` : ''), x.url, isOpen(x) ? '<p><span class="tag new">Nu open</span></p>' : d > 0 && d <= 21 ? `<p><span class="tag new">Nog ${mv(d, 'dag', 'dagen')}</span></p>` : '') }).join('');
+  const rij = l => (l || []).map(x => `<li><a href="${link(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.eerst && dagen(x.eerst) >= -14 ? '<span class="tag new" style="color:var(--on)">Nieuw</span>' : ''}</li>`).join('') || '<li>Nu niets op de lijst.</li>';
+  $('functies').innerHTML = rij(X.vooruit.functies); $('events2').innerHTML = rij(X.vooruit.meer_events);
   $('later').innerHTML = X.vooruit.later.map(x => kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op, x.url)).join('');
   $('events').innerHTML = X.vooruit.events.filter(x => dagen(x.datum) >= 0).map(x => { const d = D(x.datum); return kaartEv(d.getDate() + ' ' + MNL[d.getMonth()], d.getFullYear(), x.titel, x.tekst, x.let_op, x.url) }).join('') || '<li>Er staan nu geen events op de lijst.</li>';
 }
