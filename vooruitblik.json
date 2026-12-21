@@ -1,0 +1,31 @@
+{
+  "_uitleg": "Programma's die later opengaan, events en open sollicitaties. Bij 'volg' kijkt de radar elke keer of de pagina al open staat. 'regel' zoekt een zin met een datum op die pagina.",
+  "straks": [
+    {"wanneer": "10 maart", "jaar": "2027", "vanaf": "2027-03-10", "tot": "2027-03-24", "titel": "Rijks I-Traineeship, track cyber", "tekst": "2 jaar, 36 uur, €3.496 bruto per maand. Je kiest voor ICT, data of cyber en doet drie opdrachten bij het Rijk.", "let_op": "Sluit 24 maart om 12.00 uur volgens het overzicht; de eigen pagina noemt 25 maart. Ga uit van de 24e.", "url": "https://www.werkenvoornederland.nl/starters/traineeships/rijks-i-traineeship", "volg": true},
+    {"wanneer": "Begin april", "jaar": "2027", "vanaf": "2027-04-01", "titel": "Rijkstraineeprogramma", "tekst": "2 jaar vanaf 1 september, 36 uur, vanaf €3.496 bruto per maand. Meerdere werkplekken bij het Rijk en partners.", "let_op": "Een plek bij Defensie of JenV is niet gegarandeerd.", "url": "https://www.werkenvoornederland.nl/starters/traineeships/het-rijkstraineeprogramma", "volg": true},
+    {"wanneer": "Voorjaar", "jaar": "2027", "vanaf": "2027-03-01", "titel": "TNO Traineeship", "tekst": "2 jaar vanaf 1 september, drie plekken binnen TNO die je zelf regelt.", "let_op": "Selectiedag op 28 mei. TNO is technisch, dus vraag vooraf of je master meetelt.", "url": "https://www.tno.nl/nl/werken-bij-tno/starters/traineeship/", "volg": true},
+    {"wanneer": "Eind april", "jaar": "verwacht", "vanaf": "2027-04-26", "titel": "NAVO Young Professionals Programme", "tekst": "3 jaar, drie verschillende NAVO-onderdelen. Vorige ronde had 15 plekken.", "let_op": "Schatting: in 2026 liep de inschrijving van 29 april tot en met 31 mei. Vraagt een master en minstens 1 jaar werkervaring.", "url": "https://www.nato.int/en/news-and-events/articles/news/2026/04/29/nato-young-professionals-programme-is-now-open-for-applications"},
+    {"wanneer": "Mei of juni", "jaar": "2027", "vanaf": "2027-05-01", "titel": "Thales Tech & Management Traineeship", "tekst": "20 maanden vanaf oktober, drie opdrachten, vooral in Hengelo. Je krijgt direct een contract.", "let_op": "Vraagt een technische master. Bel vooraf of een uitzondering kan.", "url": "https://www.thalestraineeship.nl/", "volg": true},
+    {"wanneer": "September", "jaar": "2027", "vanaf": "2027-09-01", "titel": "Internationaal beleidsmedewerker Buitenlandse Zaken", "tekst": "3 jaar in Den Haag, daarna eventueel naar een post. €4.132 tot €6.275 bruto per maand.", "let_op": "In 2026 alleen intern. In september 2027 volgt nieuws over een externe ronde.", "url": "https://www.werkenvoornederland.nl/starters/traineeships/internationaal-beleidsmedewerker-buitenlandse-zaken", "volg": true},
+    {"wanneer": "Onbekend", "jaar": "", "vanaf": "", "titel": "Officier Inlichtingen en Veiligheid, Marine", "tekst": "Militaire functie in Den Helder.", "let_op": "Op de pagina kun je je aanmelden voor een bericht.", "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644", "volg": true}
+  ],
+  "dicht": "niet mogelijk|niet meer mogelijk|gesloten|mogelijk vanaf|opent (op|in|weer)|houd deze pagina|niet open|binnenkort|currently closed|not open",
+  "regel": "[^.!?]{0,80}(?:solliciteren (?:is |kan )?(?:mogelijk )?vanaf|inschrijving (?:opent|start)|opent (?:op|in)|solliciteren nu niet mogelijk|sluit(?:ingsdatum)?)[^.!?]{0,80}",
+  "later": [
+    {"wanneer": "8 jaar of meer", "jaar": "ervaring", "titel": "Capture Manager Underwater Security, Optics11", "tekst": "Amsterdam. Relaties opbouwen bij ministeries, de EU en de NAVO, zodat het bedrijf bij de juiste defensieprogramma's zit.", "let_op": "Vraagt een master in internationale betrekkingen of iets vergelijkbaars.", "url": "https://optics11.recruitee.com/o/capture-manager-underwater-security"},
+    {"wanneer": "5 jaar of meer", "jaar": "ervaring", "titel": "Business Operations Lead, Onodrim", "tekst": "Amsterdam. Problemen oplossen dwars door een groep die defensiefabrikanten in Europa opkoopt.", "let_op": "Bedrijfskunde past. Ervaring als consultant of chief of staff wordt gevraagd.", "url": "https://apply.workable.com/onodrim-industries/j/9757083EFD"}
+  ],
+  "events_bron": "https://werkenbijdefensie.nl/ontmoet-defensie",
+  "events_woorden": ["luchtmacht", "marine", "reservist", "militaire academie", "kma", "inlichtingen", "cyber", "defensiebreed", "burger"],
+  "events": [
+    {"datum": "2027-01-05", "titel": "Online voorlichting Luchtmacht", "tekst": "Online, op een dinsdag.", "let_op": "Er is ook een tweede datum.", "url": "https://werkenbijdefensie.nl/ontmoet-defensie/evenementen/online-voorlichting-luchtmacht-318"},
+    {"datum": "2027-01-06", "titel": "Voorlichting Marine Reservisten", "tekst": "Met drie latere data, in Amsterdam, Den Helder, Leeuwarden en Rotterdam.", "let_op": "Kijk op de pagina welke datum bij welke stad hoort.", "url": "https://werkenbijdefensie.nl/ontmoet-defensie/evenementen/voorlichting-marine-reservisten-380"},
+    {"datum": "2027-01-14", "titel": "Meeloopdag KMA", "tekst": "Breda, van 09.30 tot 14.30 uur.", "let_op": "Over de officiersopleiding en de keuring, ook voor de Luchtmacht.", "url": "https://werkenbijdefensie.nl/ontmoet-defensie/evenementen/meeloopdag-koninklijke-militaire-academie-kma-355"}
+  ],
+  "open_sollicitatie": [
+    {"titel": "Fiducial, Delft", "tekst": "Zocht eerder een junior security officer", "url": "https://builtin.com/company/fiducial/jobs"},
+    {"titel": "Rheinmetall Defence, Ede", "tekst": "Zocht eerder een site security officer", "url": "https://www.rheinmetall.com/en/career/vacancies"},
+    {"titel": "DeltaQuad, Duivendrecht", "tekst": "Drones", "url": "https://careers.deltaquad.com/jobs/7812802-open-application"},
+    {"titel": "Avy, Amsterdam", "tekst": "Drones voor hulpdiensten", "url": "https://avy.homerun.co/open-application/en"}
+  ]
+}
