@@ -68,6 +68,7 @@ with sync_playwright() as pw:
     t.locator(f".card[data-id='{id1}'] .open").click(); t.wait_for_selector("#dlg[open]"); t.fill("#note", "Bellen met Jan"); t.locator("#note").blur(); breedte(t, "tel detail"); schiet(t, "tel-detail"); t.click("#dlg [data-close]")
     for h in ("bewaard", "week", "vooruitblik", "events", "meer"):
         t.goto(URL + "#" + h); t.wait_for_timeout(250); breedte(t, "tel " + h); schiet(t, "tel-" + h, full_page=True)
+    t.wait_for_timeout(3000)  # de telefoon stuurt wijzigingen na 2,5 seconde door
     ok("ingelogd gebleven", t.locator("#app").is_visible())
     lc, l = nieuw("laptop", 1280, 820); binnen(l); schiet(l, "lap-start"); breedte(l, "lap lijst")
     ok("laptop kent keuze van telefoon", l.locator(f".card[data-id='{id1}'] [data-a=save]").get_attribute("aria-pressed") == "true" and l.locator(f".card[data-id='{id2}']").count() == 0)
