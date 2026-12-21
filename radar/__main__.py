@@ -209,7 +209,6 @@ def main():
         except Exception:
             pass
     c["_ver"] = VERSIE + hashlib.sha1(json.dumps(c, sort_keys=True).encode()).hexdigest()[:8]
-    c["_eigen"] = [b["naam"].split()[0] for b in B["bronnen"]]
     bs = [b for b in B["bronnen"] if b.get("aan", True) and b["via"] in WIJZE]
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda b: lees(b, c, cache), bs))

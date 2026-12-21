@@ -59,7 +59,7 @@ select{min-height:44px;border:1px solid var(--line);border-radius:12px;backgroun
 .tip{background:var(--field);border-radius:16px;padding:13px 16px;margin-bottom:14px;font-size:14.5px}
 #list{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,292px),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:21px;padding:18px;display:grid;gap:14px;grid-template-rows:auto auto auto 1fr auto;position:relative;transition:transform .18s,box-shadow .18s,border-color .18s}
-.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0b1b3a1f;border-color:var(--acc)}
+@media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0b1b3a1f;border-color:var(--acc)}}
 .ct{display:flex;align-items:center;gap:7px;min-height:44px}
 .tag{border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600;background:var(--b,var(--field));color:var(--t,var(--ink))}
 .tag.new{background:var(--acc);color:var(--on)}
@@ -152,7 +152,7 @@ textarea,.txt{width:100%;border:1px solid var(--line);border-radius:12px;backgro
 @media(min-width:900px){.stat{grid-template-columns:repeat(4,minmax(0,1fr))}.wk .two{gap:20px;align-items:start}}
 .hint{color:var(--soft);font-size:13.5px}
 #toast span{padding-block:9px}
-#toast{flex-wrap:wrap}#toast span{flex:1 1 200px}#toast .red{display:flex;flex-basis:100%}#toast .red button{border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:999px;color:inherit;text-decoration:none;font-size:14px;min-height:40px;padding:0 12px}
+#toast{flex-wrap:wrap}#toast span{flex:1 1 130px}#toast{padding-bottom:12px}#toast:not(:has(.red)){padding-bottom:6px}#toast .red{display:flex;flex-basis:100%}#toast .red button{border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:999px;color:inherit;text-decoration:none;font-size:14px;min-height:40px;padding:0 12px}
 @media(min-width:900px){#toast{max-width:460px}}
 .eis{display:grid;gap:8px;margin-top:8px}.eis li{padding-inline-start:18px;position:relative}.eis li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 #filters .ck{padding-block:5px;line-height:1.3}
