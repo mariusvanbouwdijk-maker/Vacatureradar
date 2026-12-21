@@ -1,0 +1,379 @@
+/* Vacatureradar. Alles draait in de browser: gegevens komen versleuteld binnen en gaan hier open met je wachtwoord. */
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const link = u => /^https:\/\//.test(u || '') ? esc(u) : '#';
+const MND = 'jan feb mrt apr mei jun jul aug sep okt nov dec'.split(' '), MNL = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
+const D = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d) }, nl = s => { const d = D(s); return d.getDate() + ' ' + MND[d.getMonth()] };
+const vandaag = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, dagen = s => Math.round((D(s) - vandaag()) / 864e5);
+const kl = s => s.charAt(0).toLowerCase() + s.slice(1), mv = (n, a, b) => n + ' ' + (n === 1 ? a : b);
+
+/* ---------- slot: zelfde methode als radar/slot.py ---------- */
+const b64 = b => { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s) };
+const un64 = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0));
+const pomp = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
+async function maakSleutel(ww, zout, rondes) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(ww.trim()), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un64(zout), iterations: rondes }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const maakOpen = async (p, k) => JSON.parse(new TextDecoder().decode(await pomp(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(p.iv) }, k, un64(p.data)), new DecompressionStream('gzip'))));
+async function maakDicht(o, k, zout, rondes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), r = await pomp(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('gzip'));
+  return { v: 1, rondes, zout, iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, r)) };
+}
+/* ---------- opslag op dit apparaat (sleutel is niet uit te lezen, gegevens blijven versleuteld) ---------- */
+const db = new Promise((ok, mis) => { const r = indexedDB.open('vacatureradar', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => mis(r.error) }).catch(() => null);
+const bak = (m, f) => db.then(d => d && new Promise(ok => { const r = f(d.transaction('k', m).objectStore('k')); r.onsuccess = () => ok(r.result); r.onerror = () => ok() }));
+const lees = k => bak('readonly', s => s.get(k)), schrijf = (k, v) => bak('readwrite', s => s.put(v, k)), wis = k => bak('readwrite', s => s.delete(k));
+
+/* ---------- toestand ---------- */
+let X = null, key = null, zout = '', rondes = 6e5, V = [], sinds = 0;
+let mijn = { v: 1, m: {}, set: {}, log: [], wk: {} };
+let tab = 'vacatures', q = '', nu = null, laatste = null, F = {}, sort = 'nw', oudPak = null, keuze = null, OV = null, klaarVoor = null;
+const SU = 'Start-up of scale-up', GR = 'Groot defensiebedrijf', KI = 'Kennisinstituut', VI = 'Bedrijf buiten defensie', OVH = 'Overheid', ID = 'Inlichtingendienst';
+const SOORT = { [SU]: 0, [GR]: 1, [KI]: 1, [VI]: 1, [OVH]: 2, [ID]: 3 };
+const TYW = { [SU]: 1, [GR]: 1, [KI]: .7, [VI]: .5, [ID]: .6, [OVH]: .5 };
+const KLEUR = { intel: ['#e9e3fb', '#4b2fa0'], beleid: ['#dcebfd', '#0b4a94'], crisis: ['#fde3dc', '#9a3412'], programma: ['#daf3e3', '#14603a'], product: ['#d8f3f4', '#0b5a63'], pa: ['#fdf0cf', '#7a5200'], security: ['#e5e8ee', '#344054'], handel: ['#f9e2ef', '#96205f'], markt: ['#e8f0d2', '#4d5b10'], sales: ['#ffe6cc', '#8a4100'] };
+const EX = { laag: [1, 'Gevraagde ervaring is haalbaar', 1], onbekend: [.6, '', 1], mits: [.5, 'Vraagt 3 jaar, minder is bespreekbaar', 0], boven: [.2, 'Vraagt meer ervaring dan je hebt', 0], ruim: [0, 'Vraagt veel ervaring', 0] };
+const WL = { th: 'Onderwerp', e: 'Private defensie boven overheid', x: 'Haalbare ervaring', r: 'Regio', p: 'Met mensen werken', c: 'Uitzicht op vast' };
+const RED = { onderwerp: 'Onderwerp', werkgever: 'Werkgever', zwaar: 'Te zwaar', tech: 'Te technisch', plaats: 'Plaats', verkoop: 'Verkoop', anders: 'Anders' };
+const stil = v => v.ty === ID;
+let STD = {};
+const G = k => OV && k in OV ? OV[k] : mijn.set[k]?.v ?? STD[k];
+const TN = k => X.onderwerpen[k]?.[0] || k, M = id => mijn.m[id] || {};
+
+function standaard() {
+  const s = X.std; STD = { eu: s.buitenland_vanaf, tech: s.aftrek_techniek, trainee: s.bonus_traineeship, kleur: 'marine', view: 'kaarten', woord: '', plus: '', zoek: '', erbij: '' };
+  for (const [k, n] of Object.entries(s.gewichten)) STD['w.' + k] = n;
+  for (const [k, o] of Object.entries(X.onderwerpen)) STD['th.' + k] = o[1];
+  for (const [k, n] of Object.entries(TYW)) STD['ty.' + k] = n;
+  for (const n of [9, 10, 11, 12]) STD['sch.' + n] = s.schalen.includes(n);
+}
+/* ---------- bewaren en gelijk houden ---------- */
+let sha = null, klok = 0, bezig = null, vuil = false, sync = 'uit';
+const nieuwer = (a = {}, b = {}) => { const u = { ...a }; for (const k in b) if (!u[k] || (b[k].t ?? b[k]) > (u[k].t ?? u[k])) u[k] = b[k]; return u };
+function voegSamen(a, b) {
+  const l = {}; for (const x of [...(a.log || []), ...(b.log || [])]) l[x.t] = { ...l[x.t], ...x, terug: (l[x.t]?.terug || x.terug) ? 1 : 0 };
+  return { v: 1, m: nieuwer(a.m, b.m), set: nieuwer(a.set, b.set), wk: nieuwer(a.wk, b.wk), log: Object.values(l).sort((x, y) => x.t - y.t).slice(-150) };
+}
+const lokaal = async () => { if (key) await schrijf('mijn', await maakDicht(mijn, key, zout, rondes)) };
+function bewaar() { vuil = true; lokaal(); clearTimeout(klok); klok = setTimeout(stuur, 2500) }
+const zet = (k, v) => { mijn.set[k] = { v, t: Date.now() }; bewaar() };
+function stel(k, v, tekst) { const van = G(k); if (van === v) return; let t = Date.now(); while (mijn.log.some(l => l.t === t)) t++; mijn.log.push({ t, tekst, k, van, naar: v, terug: 0 }); zet(k, v) }
+function merk(v, o) {
+  if (stil(v)) return;
+  mijn.m[v.id] = { ...M(v.id), ...o, t: Date.now(), i: { m: v.m, t: v.t, o: v.o, u: v.u, ty: v.ty, th: v.th, r: v.r, p: v.p, n: v.n, lane: v.lane, exp: v.exp } }; bewaar();
+}
+async function gh(pad, o = {}) {
+  const r = await fetch('https://api.github.com/repos/' + X.repo + pad, { cache: 'no-store', ...o, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + X.token, 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (!r.ok && r.status !== 404) { const e = new Error('GitHub ' + r.status); e.status = r.status; throw e }
+  return r;
+}
+async function haal() {
+  const r = await gh('/contents/mijn.enc?ref=mijn&_=' + Date.now()); if (r.status === 404) { sha = null; return }
+  const j = await r.json(); sha = j.sha; const p = JSON.parse(new TextDecoder().decode(un64(j.content)));
+  try { mijn = voegSamen(mijn, await maakOpen(p, key)); oudPak = null } catch { if (p.zout !== zout) oudPak = p; else throw new Error('onleesbaar') }
+}
+function syncStand(s, t) { sync = s; const b = $('b-sync'); b.classList.toggle('bezig', s === 'bezig'); b.classList.toggle('mis', s === 'mis'); b.title = t || ''; b.setAttribute('aria-label', 'Bijwerken' + (t ? '. ' + t : '')) }
+function stuur() {
+  clearTimeout(klok); if (!X?.token || !key || !vuil) return Promise.resolve(); if (bezig) return bezig.then(stuur);
+  return bezig = (async () => {
+    syncStand('bezig');
+    for (let n = 0; n < 4; n++) {
+      vuil = false; const p = await maakDicht(mijn, key, zout, rondes);
+      try {
+        const r = await gh('/contents/mijn.enc', { method: 'PUT', body: JSON.stringify({ message: 'Bijgewerkt', branch: 'mijn', content: b64(new TextEncoder().encode(JSON.stringify(p))), ...(sha ? { sha } : {}) }) });
+        if (r.status === 404) { const e = new Error('tak ontbreekt'); e.status = 404; throw e }
+        sha = (await r.json()).content.sha; return syncStand('ok', 'Alles staat gelijk op je apparaten');
+      } catch (e) {
+        vuil = true; if (e.status === 409 || e.status === 422) { await haal().catch(() => { }); continue }
+        return syncStand('mis', reden(e));
+      }
+    }
+  })().finally(() => { bezig = null });
+}
+const reden = e => e.status === 401 || e.status === 403 || e.status === 404 ? 'Gelijk houden lukt niet: de sleutel RADAR_TOKEN is verlopen of heeft te weinig rechten' : 'Geen verbinding, je wijzigingen staan nog alleen op dit apparaat';
+async function gelijk() {
+  if (!X.token) return syncStand('uit', 'Bewaard op dit apparaat');
+  syncStand('bezig'); try { const voor = JSON.stringify(mijn); await haal(); await lokaal(); if (JSON.stringify(mijn) !== voor) teken(); syncStand('ok', 'Alles staat gelijk op je apparaten'); if (vuil) stuur() } catch (e) { syncStand('mis', reden(e)) }
+}
+
+/* ---------- inloggen ---------- */
+const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V4a12 12 0 0 1 10.4 6z" fill="var(--hero2)" opacity=".35"/><g fill="none" stroke="var(--hero)" stroke-width="2.2"><circle cx="16" cy="16" r="10.5"/><circle cx="16" cy="16" r="5"/></g><circle cx="16" cy="16" r="2" fill="var(--hero)"/><circle cx="23.5" cy="8.6" r="3" fill="var(--hero)"/></svg>';
+const json = async u => { const r = await fetch(u + '?_=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json() };
+async function begin() {
+  let pak, st; try { [st, pak] = await Promise.all([json('data/status.json'), json('data/state.enc')]) } catch { return poort('<h1>Geen verbinding</h1><p>De radar kan zijn gegevens niet ophalen. Probeer het zo nog eens.</p><button class="pill p" id="weer">Probeer opnieuw</button>') }
+  if (!pak) return instellen(st);
+  zout = pak.zout; rondes = pak.rondes; const k = await lees('sleutel');
+  if (k?.zout === zout) try { X = await maakOpen(pak, k.key); key = k.key; return start() } catch { }
+  inloggen(pak);
+}
+function poort(h, breed) { $('app').hidden = true; $('poort').hidden = false; $('poort').innerHTML = LOGO + `<div class="kaart${breed ? ' breed' : ''}">${h}</div>`; $('weer')?.addEventListener('click', () => location.reload()) }
+function inloggen(pak) {
+  poort('<h1>Vacatureradar</h1><form id="in" class="wk"><label>Wachtwoord<input type="password" id="ww" autocomplete="current-password" required></label><label class="ck"><input type="checkbox" id="ont" checked>Onthoud op dit apparaat</label><p class="fout" id="fout" role="alert" hidden></p><button class="pill p">Open de radar</button></form>');
+  $('in').addEventListener('submit', async e => {
+    e.preventDefault(); const b = e.submitter || $('in').querySelector('button'), ww = $('ww').value; b.disabled = true; b.textContent = 'Even openen'; $('fout').hidden = true;
+    try {
+      const k = await maakSleutel(ww, zout, rondes); X = await maakOpen(pak, k); key = k;
+      if ($('ont').checked) await schrijf('sleutel', { key: k, zout }); else await wis('sleutel');
+      start();
+    } catch { b.disabled = false; b.textContent = 'Open de radar'; $('fout').textContent = 'Dit wachtwoord klopt niet.'; $('fout').hidden = false; $('ww').select() }
+  });
+  $('ww').focus();
+}
+function instellen(st) {
+  const [, g, r] = location.hostname.match(/^(.+)\.github\.io$/) ? [0, location.hostname.split('.')[0], location.pathname.split('/')[1]] : [0, '', ''], b = g ? `https://github.com/${g}/${r}` : '#';
+  poort(`<h1>Nog één stap</h1><p>De radar werkt en vond bij de laatste ronde ${mv(st?.aantal || 0, 'vacature', 'vacatures')}. Ze worden pas getoond als er een wachtwoord is ingesteld, zodat alleen jij ze kunt lezen.</p><ol><li>Open <a href="${b}/settings/secrets/actions/new" target="_blank" rel="noopener">de geheime instellingen van je project</a>.</li><li>Vul bij Name in: <b>RADAR_WACHTWOORD</b></li><li>Kies bij Secret een wachtwoord van minstens 12 tekens, bijvoorbeeld vier losse woorden. Klik op Add secret.</li><li>Open <a href="${b}/actions/workflows/radar.yml" target="_blank" rel="noopener">de zoekronde</a> en klik op Run workflow. Na een paar minuten kun je hier inloggen.</li></ol><button class="pill p" id="weer">Kijk opnieuw</button>`, 1);
+}
+async function start() {
+  standaard(); const l = await lees('mijn');
+  if (l) try { mijn = voegSamen(mijn, await maakOpen(l, key)) } catch { if (l.zout !== zout) oudPak = l }
+  if (X.token) await Promise.race([haal().then(lokaal).catch(() => { }), new Promise(r => setTimeout(r, 2500))]);
+  const nuu = Date.now(), b = mijn.set.bezoek?.v; if (!b || nuu - b > 144e5) { if (b) zet('bezoekv', b); zet('bezoek', nuu) } sinds = mijn.set.bezoekv?.v || 0;
+  $('poort').hidden = true; $('poort').innerHTML = ''; $('app').hidden = false;
+  gegevens(); teken(); ga(); gelijk();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+}
+/* ---------- gegevens ---------- */
+const isNieuw = v => sinds ? Date.parse(v.eerst) > sinds : !!v.post && dagen(v.post) >= -7;
+function startVan(v) {
+  if (!v.start) return ['Niet genoemd', 0]; const m = v.start.match(/([a-z]+) (20\d\d)$/), i = MNL.concat('january february march april may june july august september october november december'.split(' ')).indexOf(m?.[1]) % 12;
+  if (!m || i < 0) return ['Niet genoemd', 0]; const s = m[2] + '-' + String(i + 1).padStart(2, '0'), [a, b] = X.std.start; return s < a ? ['Begint te vroeg', -1] : s > b ? ['Begint later', 0] : ['Past in je periode', 1];
+}
+function gegevens() {
+  V = X.vac.map(v => ({ ...v, werk: v.lane === 'mens' ? 'Met mensen' : 'Analyse', kans: EX[v.exp][2] ? 'Haalbaar' : 'Net boven mijn niveau', land: v.r === 'eu' ? 'Rest van Europa' : 'Nederland', thn: TN(v.th), st: startVan(v), begin: startVan(v)[0], soort: v.tr ? 'Traineeship' : v.ty === OVH || v.ty === ID ? 'Baan bij de overheid' : 'Baan bij een bedrijf' }));
+}
+/* ---------- score ---------- */
+const woorden = k => String(G(k) || '').toLowerCase().split(',').map(x => x.trim()).filter(x => x.length > 1);
+function score(v, uitleg) {
+  const w = k => +G('w.' + k), sum = ['th', 'e', 'x', 'r', 'p', 'c'].reduce((a, k) => a + w(k), 0) || 1, t = +G('th.' + v.th) || 0, ty = +G('ty.' + v.ty), e = EX[v.exp], naam = (v.t + ' ' + v.o).toLowerCase();
+  const pts = w('th') * t + w('e') * ty + w('x') * e[0] + w('r') * (v.r === 'pref' ? 1 : v.r === 'ver' ? .5 : .25) + w('p') * (v.lane === 'mens' ? 1 : .4) + w('c') * (v.c === 1 ? 1 : v.c === 0 ? 0 : .5);
+  const pl = woorden('plus').filter(x => naam.includes(x)), n = Math.max(0, Math.min(100, Math.round(pts / sum * 100 - (v.tech ? +G('tech') : 0) + (v.tr ? +G('trainee') : 0) + (v.st[1] === 1 ? 5 : 0) + (pl.length ? 8 : 0))));
+  if (!uitleg) return n; const a = [], b = [];
+  (t >= .7 ? a : b).push(t >= .7 ? 'Onderwerp dat hoog op je lijst staat' : 'Onderwerp dat lager op je lijst staat');
+  if (v.tr) a.push('Traineeship'); if (ty >= 1) a.push('Privaat defensiebedrijf'); if (pl.length) a.push('Bevat jouw woord: ' + pl.join(', '));
+  if (v.r === 'pref') a.push('In je voorkeursregio'); else b.push(v.r === 'eu' ? 'Buiten Nederland, dus verhuizen' : 'Buiten je voorkeursregio');
+  if (e[1]) (v.exp === 'laag' ? a : b).push(e[1]); if (v.lane === 'mens') a.push('Veel contact en projecten');
+  if (v.c === 1) a.push(/uitzicht/i.test(v.ct) ? 'Uitzicht op vast' : 'Direct vast'); if (v.c === 0) b.push('Tijdelijk, zonder uitzicht op vast');
+  if (v.tech) b.push('Vraagt een technische achtergrond'); if (!v.sal) b.push('Salaris onbekend');
+  if (v.st[1] === 1) a.push('Startdatum past'); if (v.st[1] === -1) b.push('Begint te vroeg voor jou'); if (v.begin === 'Niet genoemd') b.push('Startdatum niet genoemd, vraag of later kan');
+  return [a, b];
+}
+const mee = v => (!v.sch || G('sch.' + v.sch)) && !G('uit.' + v.o) && !woorden('woord').some(x => (v.t + ' ' + v.o).toLowerCase().includes(x)) && !(v.r === 'eu' && score(v) < G('eu'));
+const levend = v => mee(v) && !M(v.id).g && !(v.dl && dagen(v.dl) < 0), basis = () => V.filter(levend);
+const FG = [['begin', 'Start', ['Past in je periode', 'Begint te vroeg', 'Begint later', 'Niet genoemd']], ['ty', 'Werkgever', [SU, GR, KI, VI, OVH, ID]], ['soort', 'Soort baan', ['Traineeship', 'Baan bij een bedrijf', 'Baan bij de overheid']], ['werk', 'Soort werk', ['Met mensen', 'Analyse']], ['kans', 'Haalbaarheid', ['Haalbaar', 'Net boven mijn niveau']], ['land', 'Plaats', ['Nederland', 'Rest van Europa']], ['thn', 'Onderwerp', null]];
+const bewaarde = () => Object.entries(mijn.m).filter(([, x]) => x.s && !x.g).map(([id, x]) => V.find(v => v.id === id) || { id, ...x.i, s: 'Deze vacature staat niet meer online. Je notities blijven hier staan.', weg: 1, q: [], thn: TN(x.i.th), st: ['', 0], begin: '', c: null, ct: '', sal: '', h: '', dl: '', post: '', eerst: '' });
+function lijstNu() {
+  const a = tab === 'bewaard' ? bewaarde() : basis().filter(v => (!F.nieuw || isNieuw(v)) && FG.every(([k]) => !(F[k] || []).length || F[k].includes(v[k])) && (!q || (v.t + ' ' + v.o + ' ' + v.p + ' ' + v.thn).toLowerCase().includes(q)));
+  const c = { n: (x, y) => y.n - x.n, post: (x, y) => (y.post || '0').localeCompare(x.post || '0'), dl: (x, y) => (x.dl || '9').localeCompare(y.dl || '9'), nw: (x, y) => isNieuw(y) - isNieuw(x) || y.n - x.n }[sort]; return a.sort(c);
+}
+/* ---------- tekenen ---------- */
+const IC = { save: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>', x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' };
+const sluit = v => { if (v.weg) return '<span class="soon">Gesloten</span>'; if (!v.dl) return '<span>Geen sluitdatum</span>'; const d = dagen(v.dl); return `<span class="${d <= 7 ? 'soon' : ''}">Sluit ${nl(v.dl)}, ${d < 0 ? 'gesloten' : d === 0 ? 'vandaag' : d === 1 ? 'nog 1 dag' : 'nog ' + d + ' dagen'}</span>` };
+const begint = v => v.start ? `<span class="start${v.st[1] === 1 ? ' goed' : ''}">Start ${esc(v.start)}${v.st[1] === -1 ? ', te vroeg' : ''}</span>` : '<span>Start niet genoemd</span>';
+const label = v => { const k = KLEUR[v.th] || KLEUR.security; return `<span class="tag" style="--b:${k[0]};--t:${k[1]}">${esc(v.thn)}</span>` };
+const ring = n => `<span class="ring" style="--n:${n}" title="Score">${n}</span>`;
+const kaart = v => `<article class="card" data-id="${v.id}" style="view-transition-name:c-${v.id}"><div class="ct">${label(v)}${v.tr ? '<span class="tag new">Traineeship</span>' : ''}${!v.weg && isNieuw(v) ? '<span class="tag new">Nieuw</span>' : ''}${ring(v.n)}</div>
+<div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}</small><button type="button" class="open">${esc(v.t)}</button></div></div><p>${esc(v.s)}</p>
+<div class="kv"><b>${esc(v.p)}</b><span>${esc(v.sal || 'Salaris onbekend')}${v.sch ? ', schaal ' + v.sch : ''}</span>${sluit(v)}${begint(v)}</div>
+<div class="act"><button type="button" class="pill go" data-a="open">Bekijk</button>${stil(v) ? '' : `<button type="button" class="pill r" data-a="save" aria-pressed="${!!M(v.id).s}" aria-label="Bewaar ${esc(v.t)}">${IC.save}</button><button type="button" class="pill r" data-a="gone" aria-label="Klik ${esc(v.t)} weg">${IC.x}</button>`}</div></article>`;
+function radar() {
+  const a = basis(), rk = [...a].sort((x, y) => y.n - x.n), P = {}, toon = [];
+  for (let k = 0; k < 4; k++) { const g = rk.filter(v => SOORT[v.ty] === k).slice(0, 8), h = Math.ceil(g.length / 2); g.forEach((v, j) => { const i = j % 2 ? h + (j - 1) / 2 : j / 2; P[v.id] = { k, d: k * 90 + 8 + (i + .5) / g.length * 74, v }; toon.push(v) }) }
+  toon.sort((x, y) => y.n - x.n).forEach((v, i) => { P[v.id].R = 12 + i / Math.max(1, toon.length - 1) * 32 });
+  const xy = o => [50 + o.R * Math.cos((o.d - 90) * Math.PI / 180), 50 + o.R * Math.sin((o.d - 90) * Math.PI / 180)], ps = Object.values(P);
+  for (let n = 0; n < 120; n++) for (const o of ps) for (const m of ps) { if (o === m) continue; const [x, y] = xy(o), [u, w] = xy(m); if (Math.hypot(x - u, y - w) < 9) { const f = o.d < m.d ? -1 : 1; o.d = Math.max(o.k * 90 + 5, Math.min(o.k * 90 + 85, o.d + f)); o.R = Math.max(11, Math.min(45, o.R + (o.R < m.R ? -.15 : .15))) } }
+  const heb = Object.fromEntries([...$('blips').children].map(b => [b.dataset.b, b])); for (const k in heb) if (!P[k]) heb[k].remove();
+  for (const { v, d } of ps) {
+    const [x, y] = xy(P[v.id]); let b = heb[v.id]; if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.b = v.id; b.innerHTML = '<i></i><span></span>'; $('blips').append(b) }
+    b.className = 'bl' + (v.n >= 74 ? ' hi' : '') + (v === toon[0] ? ' lab' : ''); b.setAttribute('aria-label', v.o + ', ' + v.t + ', score ' + v.n); b.lastChild.textContent = v.o + ' ' + v.n; b.style.left = x + '%'; b.style.top = y + '%'; b.firstChild.style.setProperty('--d', (d / 360 * 8 - 8).toFixed(2) + 's');
+  }
+  const n = a.filter(isNieuw).length, t = new Date(X.tijd), d = Math.round((vandaag() - new Date(t).setHours(0, 0, 0, 0)) / 864e5), w = d <= 0 ? 'vandaag' : d === 1 ? 'gisteren' : 'op ' + nl(X.tijd);
+  $('h1').textContent = mv(a.length, 'vacature', 'vacatures') + ' in defensie en veiligheid';
+  $('stand').textContent = `Bijgewerkt ${w} om ${t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}. ${n ? n + ' nieuw ' + (sinds ? 'sinds je vorige bezoek.' : 'deze week.') : 'Niets nieuws sinds je vorige bezoek.'}`;
+}
+function filters() {
+  const n = FG.reduce((s, [k]) => s + (F[k] || []).length, 0), a = basis(), c = (k, x) => a.filter(v => v[k] === x).length;
+  $('filters').innerHTML = '<div class="fh"><h3>Filters</h3>' + (n ? `<button type="button" class="pill" id="wis">Wis ${n}</button>` : '') + '</div>' + FG.map(([k, t, o]) => { const r = (o || Object.values(X.onderwerpen).map(x => x[0])).map(x => { const m = c(k, x), on = (F[k] || []).includes(x); return m || on ? `<label class="ck"><input type="checkbox" data-f="${k}" value="${esc(x)}"${on ? ' checked' : ''}>${esc(x)}<span>${m}</span></label>` : '' }).join(''); return r ? `<fieldset><legend>${t}</legend>${r}</fieldset>` : '' }).join('') + `<button type="button" class="pill p done" id="klaar">Toon ${lijstNu().length} vacatures</button>`;
+  $('b-f').textContent = n ? 'Filter ' + n : 'Filter';
+  const nw = a.filter(isNieuw).length;
+  $('chips').innerHTML = [['', 'Alles', a.length], ...(nw ? [['nieuw', 'Nieuw', nw]] : []), [SU, 'Start-ups en scale-ups'], [GR, 'Grote bedrijven'], [KI, 'Kennisinstituten'], [OVH, 'Overheid'], [ID, 'Inlichtingendienst']].filter(([v, , x]) => x !== undefined || c('ty', v)).map(([v, t, x]) => `<button type="button" class="pill" data-c="${v}" aria-pressed="${v === 'nieuw' ? !!F.nieuw : v ? (F.ty || []).includes(v) : !(F.ty || []).length && !F.nieuw}">${t}<small>${x ?? c('ty', v)}</small></button>`).join('');
+}
+function lijst() {
+  const a = lijstNu(), sv = tab === 'bewaard'; $('chips').hidden = $('filters').hidden = sv; document.querySelector('.bar').hidden = sv; document.querySelector('.cols').style.display = sv ? 'block' : '';
+  $('cnt').textContent = sv ? (a.length ? a.length + ' bewaard' : 'Bewaard') : mv(a.length, 'vacature', 'vacatures'); $('sort').value = sort; document.body.classList.toggle('rows', G('view') === 'lijst');
+  const past = V.some(v => v.st[1] === 1), eerst = X.vooruit.straks.find(x => x.vanaf && dagen(x.vanaf) > 0), j = X.std.start[0].split('-');
+  $('tip').hidden = sv || past; $('tip').innerHTML = `<b>Nog niets met een start vanaf ${MNL[j[1] - 1]} ${j[0]}.</b> Wat nu open staat, begint waarschijnlijk eerder.${eerst ? ` Het eerste traineeship op je lijst opent ${esc(eerst.wanneer.toLowerCase())}, zie <a href="#vooruitblik">Vooruitblik</a>.` : ''}`;
+  $('list').innerHTML = a.map(kaart).join('') || `<p class="tip leeg">${sv ? '<b>Nog niets bewaard.</b> Tik bij een vacature op het lintje, dan staat hij hier.' : '<b>Niets gevonden.</b> Wis een filter of zoek op een ander woord.'}</p>`;
+}
+const NAV = [['vacatures', 'Vacatures'], ['bewaard', 'Bewaard'], ['week', 'Week'], ['vooruitblik', 'Vooruitblik'], ['events', 'Events', 'breed'], ['meer', 'Meer']];
+const smal = matchMedia('(max-width:899px)');
+function nav() { $('nav').innerHTML = NAV.map(([h, t, k]) => `<a href="#${h}" class="${k || ''}"${h === tab || (h === 'vooruitblik' && tab === 'events' && smal.matches) ? ' aria-current="page"' : ''}>${t}${h === 'week' && !mijn.wk[week()] ? '<em>nieuw</em>' : ''}</a>`).join('') }
+function meldingen() {
+  const k = X.bronnen.filter(b => !b.ok), u = (Date.now() - Date.parse(X.tijd)) / 36e5, r = [];
+  if (u > 30) r.push(['', `De radar heeft sinds ${nl(X.tijd)} niet gezocht. Open Meer en klik op Zoek nu opnieuw.`, '#meer', 'Naar Meer']);
+  if (k.length) r.push(['', `${mv(k.length, 'bron werkt', 'bronnen werken')} niet, dus je mist daar mogelijk vacatures.`, '#meer', 'Bekijk welke']);
+  for (const x of X.vooruit.straks) if (isOpen(x)) r.push(['warn2', `Nu open: ${x.titel}${x.tot ? ', tot ' + nl(x.tot) : ''}.`, '#vooruitblik', 'Bekijk']);
+  if (oudPak) r.push(['warn2', 'Je bewaarde vacatures horen nog bij je vorige wachtwoord.', '#oud', 'Haal ze over']);
+  if (sync === 'mis') r.push(['warn2', $('b-sync').title + '.', '#meer', 'Naar Meer']);
+  $('warns').innerHTML = r.map(([c, t, h, l]) => `<p id="warn" class="${c}">${esc(t)} <a href="${h}">${l}</a></p>`).join('');
+}
+const isOpen = x => x.open || !!(x.vanaf && x.tot && dagen(x.vanaf) <= 0 && dagen(x.tot) >= 0);
+const li = (a, b, c = '') => `<li><span style="color:var(--ink)">${esc(a)}</span><span class="${c}">${esc(b)}</span></li>`;
+const kaartEv = (d, y, t, p, k, u, x = '') => `<li><p class="d">${esc(d)}<small>${esc(y)}</small></p><h3>${esc(t)}</h3>${x}<p>${esc(p)}</p><p class="k">${esc(k)}</p><a class="pill" href="${link(u)}" target="_blank" rel="noopener">Open pagina</a></li>`;
+function straks() {
+  $('soon').innerHTML = X.vooruit.straks.map(x => { const d = x.vanaf ? dagen(x.vanaf) : 999; return kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op, x.url, isOpen(x) ? '<p><span class="tag new">Nu open</span></p>' : d > 0 && d <= 21 ? `<p><span class="tag new">Nog ${mv(d, 'dag', 'dagen')}</span></p>` : '') }).join('');
+  $('later').innerHTML = X.vooruit.later.map(x => kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op, x.url)).join('');
+  $('events').innerHTML = X.vooruit.events.filter(x => dagen(x.datum) >= 0).map(x => { const d = D(x.datum); return kaartEv(d.getDate() + ' ' + MNL[d.getMonth()], d.getFullYear(), x.titel, x.tekst, x.let_op, x.url) }).join('') || '<li>Er staan nu geen events op de lijst.</li>';
+}
+const staven = (el, o) => { const m = Math.max(1, ...o.map(x => x[1])); $(el).innerHTML = o.map(([k, n]) => `<div title="${esc(k)}: ${n}"><span>${esc(k)}</span><i style="--w:${n / m * 100}%">${n}</i></div>`).join('') };
+function meer() {
+  const a = basis(); staven('b-org', Object.keys(SOORT).map(k => [k, a.filter(v => v.ty === k).length]).filter(x => x[1]));
+  const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); staven('b-week', [0, 1, 2, 3, 4, 5].map(i => { const b = new Date(m), e = new Date(m); b.setDate(m.getDate() + i * 7); e.setDate(b.getDate() + 6); return [`${b.getDate()} ${MND[b.getMonth()]} tot ${e.getDate()} ${MND[e.getMonth()]}`, a.filter(v => v.dl && D(v.dl) >= b && D(v.dl) <= e).length] }));
+  $('opn').innerHTML = X.vooruit.open_sollicitatie.map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.titel)}</a><span>${esc(x.tekst)}</span></li>`).join('');
+  const g = Object.entries(mijn.m).filter(([, x]) => x.g).sort((x, y) => y[1].t - x[1].t); $('arch').innerHTML = g.map(([id, x]) => `<li>${esc(x.i.t)}, ${esc(x.i.o)}<button type="button" class="pill" data-back="${id}">Zet terug</button></li>`).join('') + X.arch.filter(v => !M(v.id).g).slice(-40).reverse().map(v => li(v.t + ', ' + v.o, 'Gesloten ' + nl(v.dicht))).join('') || li('Nog leeg', '');
+  $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
+  $('src').innerHTML = [...X.bronnen].sort((x, y) => x.ok - y.ok).map(b => b.ok ? li(b.naam, b.gelezen + ' gelezen, ' + b.past + ' op je radar') : li(b.naam, b.melding, 'bad')).join('') + X.zelf.map(([n, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a><span>Kijk zelf, de site laat de radar niet toe</span></li>`).join('');
+  $('out').innerHTML = X.bijna.map(([t, o, r, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(o)}. ${esc(r)}</span><button type="button" class="pill" data-erbij="${esc(t)}">Erbij</button></li>`).join('') || li('Nog leeg', '');
+  $('zoeknu').hidden = !X.token;
+}
+function detail(id) {
+  const v = V.find(x => x.id === id) || bewaarde().find(x => x.id === id); if (!v) return; nu = id; const [a, b] = v.weg ? [[], []] : score(v, 1), m = M(id);
+  $('dlg').innerHTML = `<div class="dt"><button type="button" class="pill x" data-close>Sluit</button><div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}</small><h2>${esc(v.t)}</h2></div>${ring(v.n)}</div>
+ <div class="btns"><a class="pill p" href="${link(v.u)}" target="_blank" rel="noopener">Open vacature</a>${stil(v) ? '' : `<button type="button" class="pill" data-a="save" aria-pressed="${!!m.s}">${m.s ? 'Bewaard' : 'Bewaar'}</button><button type="button" class="pill" data-a="gone">Klik weg</button>`}</div>
+ <p>${esc(v.s)}</p>
+ ${v.weg ? '' : `<dl class="facts">${[['Plaats', v.p], ['Sluit', v.dl ? nl(v.dl) + ' (' + mv(dagen(v.dl), 'dag', 'dagen') + ')' : 'Geen datum'], ['Salaris', (v.sal || 'Onbekend') + (v.sch ? ', schaal ' + v.sch : '')], ['Uren', v.h || 'Niet genoemd'], ['Contract', v.ct || 'Niet genoemd'], ['Start', v.start || 'Niet genoemd'], ['Haalbaarheid', v.kans], ['Geplaatst', v.post ? nl(v.post) : 'Niet genoemd']].map(([x, y]) => `<div><dt>${x}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>
+ <div><h3>Waarom ${v.n} punten</h3><ul class="pm">${a.map(x => `<li>${esc(x)}</li>`).join('')}${b.map(x => `<li class="m">${esc(x)}</li>`).join('')}</ul></div>
+ <div><h3>Wat ze vragen</h3><p style="margin-top:6px"><b>${esc(v.ex)}.</b></p>${v.q.length ? `<ul class="pm">${v.q.map(x => `<li style="display:block">${esc(x)}</li>`).join('')}</ul>` : '<p>De eisen staan alleen op de pagina zelf.</p>'}</div>`}
+ ${stil(v) ? '<div><h3>De radar onthoudt hier niets</h3><p>Bij de MIVD en AIVD slaat de radar geen klik, status of notitie op. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3>Past dit bij je?</h3><div class="btns" style="margin-top:8px">${oordeel(id)}</div>${redenen(id)}</div><div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
+  if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0 }
+}
+const oordeel = id => [[1, 'Past bij me'], [-1, 'Past niet']].map(([r, t]) => `<button type="button" class="pill" data-r="${r}" data-id="${id}" aria-pressed="${M(id).r === r}">${t}</button>`).join('');
+const redenen = id => M(id).r === -1 ? `<p style="margin:12px 0 8px">Waarom niet?</p><div class="red">${Object.entries(RED).map(([k, t]) => `<button type="button" class="pill" data-w2="${k}" data-id="${id}" aria-pressed="${(M(id).w || []).includes(k)}">${t}</button>`).join('')}</div>` : '';
+
+/* ---------- weekcheck ---------- */
+function week(d = new Date()) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); return x.getUTCFullYear() + '-W' + String(Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)).padStart(2, '0') }
+const maandag = () => { const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return +m };
+function kies() {
+  if (keuze) return keuze; const al = V.filter(v => M(v.id).r && M(v.id).t > maandag() && !stil(v)), vrij = basis().filter(v => !stil(v) && !M(v.id).r && !M(v.id).s).sort((x, y) => y.n - x.n);
+  const top = vrij.slice(0, 3), rest = vrij.slice(3), mid = rest.length ? [rest[Math.floor(rest.length / 3)], rest[Math.floor(rest.length * .7)]] : []; return keuze = [...new Set([...al, ...top, ...mid])].slice(0, Math.max(5, al.length)).map(v => v.id);
+}
+/* Vaste regels, geen AI: telt je oordelen sinds de laatste wijziging en stelt pas iets voor bij genoeg bewijs. */
+function voorstellen() {
+  const t0 = Date.now() - 90 * 864e5, a = Object.values(mijn.m).filter(x => x.t > t0 && x.i && (x.r || x.s || x.g)), uit = [];
+  const na = k => mijn.set[k]?.t || 0, goed = x => x.r === 1 || (x.s && x.r !== -1), slecht = x => x.r === -1 || (x.g && x.r !== 1), wg = (x, w) => slecht(x) && (x.w || []).includes(w);
+  const zeg = (k, naar, titel, uitleg, ev) => { const v = G(k); if (naar === v || ev < 2) return; const n = mijn.set['nee.' + k]?.v; if (n != null && ev < n + 2) return; uit.push({ k, naar, titel, uitleg, ev }) }, r1 = n => Math.round(n * 100) / 100;
+  for (const k of Object.keys(X.onderwerpen)) {
+    const s = 'th.' + k, b = a.filter(x => x.i.th === k && x.t > na(s)), p = b.filter(goed).length, n = b.filter(x => wg(x, 'onderwerp') || (wg(x, 'verkoop') && ['sales', 'markt'].includes(k))).length + b.filter(x => slecht(x) && !(x.w || []).length).length * .5, v = +G(s);
+    if (n >= 2 && n > p) zeg(s, r1(Math.max(.1, v - .2)), `Laat ${TN(k)} lager scoren`, `Je wees dit onderwerp ${mv(b.filter(slecht).length, 'keer', 'keer')} af${p ? ' en koos het ' + p + ' keer' : ''}.`, n);
+    else if (p >= 2 && p >= 2 * n && v < 1) zeg(s, r1(Math.min(1, v + .15)), `Laat ${TN(k)} hoger scoren`, `Je koos dit onderwerp ${p} keer.`, p);
+  }
+  for (const o of new Set(a.map(x => x.i.o))) { const s = 'uit.' + o, b = a.filter(x => x.i.o === o && x.t > na(s)), n = b.filter(x => wg(x, 'werkgever')).length; if (n >= 2 && !b.some(goed)) zeg(s, true, `Verberg ${o}`, `Je klikte deze werkgever ${n} keer weg vanwege de werkgever zelf.`, n) }
+  const tel = (w, k, f = () => 1) => a.filter(x => wg(x, w) && x.t > na(k) && f(x)).length;
+  let n = tel('zwaar', 'w.x'); if (n >= 3) zeg('w.x', Math.min(50, +G('w.x') + 10), 'Laat haalbare ervaring zwaarder wegen', `Je vond ${n} vacatures te zwaar.`, n);
+  n = tel('tech', 'tech'); if (n >= 2) zeg('tech', Math.min(30, +G('tech') + 8), 'Trek meer punten af bij een technische achtergrond', `Je vond ${n} vacatures te technisch.`, n);
+  n = tel('plaats', 'eu', x => x.i.r === 'eu'); if (n >= 2) zeg('eu', Math.min(90, +G('eu') + 10), 'Leg de lat voor banen buiten Nederland hoger', `Je wees ${n} vacatures buiten Nederland af om de plaats.`, n);
+  n = tel('plaats', 'w.r', x => x.i.r !== 'eu'); if (n >= 2) zeg('w.r', Math.min(50, +G('w.r') + 5), 'Laat je voorkeursregio zwaarder wegen', `Je wees ${n} vacatures in Nederland af om de plaats.`, n);
+  return uit.sort((x, y) => y.ev - x.ev).slice(0, 6);
+}
+function effect(v) { const voor = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = { [v.k]: v.naar }; const na = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = null; let op = 0, af = 0, weg = 0; voor.forEach((x, i) => { if (x[1] && !na[i][1]) weg++; else if (na[i][0] > x[0]) op++; else if (na[i][0] < x[0]) af++ }); return [op && mv(op, 'vacature stijgt', 'vacatures stijgen'), af && mv(af, 'vacature zakt', 'vacatures zakken'), weg && mv(weg, 'vacature verdwijnt', 'vacatures verdwijnen')].filter(Boolean).join(', ') || 'nu nog geen verschil, wel bij nieuwe vacatures' }
+function weekpagina() {
+  const w = week(), af = mijn.wk[w], mm = maandag(), a = basis(), ids = kies(), vs = voorstellen(), lg = [...mijn.log].reverse().slice(0, 12), nr = +w.slice(6);
+  const st = [[a.filter(v => Date.parse(v.eerst) >= mm || (v.post && +D(v.post) >= mm)).length, 'nieuw deze week'], [a.filter(v => v.dl && dagen(v.dl) <= 7).length, 'sluiten binnen een week'], [bewaarde().length, 'bewaard'], [X.arch.filter(v => +D(v.dicht) >= mm).length, 'gesloten deze week']];
+  $('p-week').innerHTML = `<div class="wk"><h2>Weekcheck, week ${nr}</h2><p style="color:var(--soft)">${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar, bijsturen kan altijd.' : 'Geef een paar oordelen, kijk welke bijsturing de radar voorstelt en rond af. De radar verandert niets zonder jouw akkoord.'}</p>
+ <div class="stat">${st.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+ <div class="two"><section class="blok"><h3>1. Klopt dit?</h3><p>Drie die hoog scoren en twee uit het midden. Zo leert de radar het verschil.</p>${ids.map(id => V.find(v => v.id === id)).filter(Boolean).map(v => `<div class="oord"><div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}, ${esc(v.p)}</small><button type="button" class="open" data-open="${v.id}">${esc(v.t)}</button></div>${ring(v.n)}</div><div class="btns">${oordeel(v.id)}</div>${redenen(v.id)}</div>`).join('') || '<p>Er zijn nu geen vacatures om te beoordelen.</p>'}</section>
+ <div class="wk"><section class="blok"><h3>2. Voorstellen</h3>${vs.length ? vs.map((v, i) => `<div class="voor"><b>${esc(v.titel)}</b><p>${esc(v.uitleg)} Effect: ${effect(v)}.</p><div class="btns"><button type="button" class="pill p" data-ja="${i}">Voer door</button><button type="button" class="pill" data-nee="${i}">Niet doen</button></div></div>`).join('') : '<p>Nog geen voorstellen. Vanaf twee oordelen in dezelfde richting komt de radar met iets.</p>'}</section>
+ <section class="blok"><h3>3. Zelf bijsturen</h3><label class="sl">Extra zoekwoorden bij het Rijk<input class="txt" data-t="zoek" value="${esc(G('zoek'))}" placeholder="Bijvoorbeeld: ondermijning, vitale infrastructuur"></label><label class="sl">Titels die altijd door mogen<input class="txt" data-t="erbij" value="${esc(G('erbij'))}" placeholder="Bijvoorbeeld: mission operations"></label><p>Met komma's ertussen. ${X.token ? 'Dit werkt vanaf de volgende zoekronde.' : 'Dit werkt pas als de sleutel voor gelijk houden is ingesteld.'}</p><div class="btns"><button type="button" class="pill" id="b-cfg2">Alle knoppen en gewichten</button></div></section></div></div>
+ ${X.zelf.length ? `<section class="blok"><h3>4. Even zelf kijken</h3><p>Deze sites laten geen automatisch zoeken toe. Eén keer per week langslopen is genoeg.</p><div class="red">${X.zelf.map(([n, u]) => `<a class="pill" href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></section>` : ''}
+ <div class="btns"><button type="button" class="pill p" id="rond">${af ? 'Week is afgerond' : 'Rond deze week af'}</button><button type="button" class="pill" id="verslag">Kopieer verslag voor Claude</button></div>
+ <p class="hint">Wil je iets wat de knoppen niet kunnen, plak dan het verslag in Claude en zeg wat er anders moet. Vacatures van de MIVD en AIVD staan er nooit in.</p>
+ <section class="blok"><h3>Wat er veranderd is</h3><ul class="log">${lg.map(l => `<li class="${l.terug ? 'terug' : ''}">${esc(l.tekst)}<small>${new Date(l.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>${l.terug ? '' : `<button type="button" class="pill" data-terug="${l.t}">Draai terug</button>`}</li>`).join('') || '<li>Nog niets aangepast.</li>'}</ul></section></div>`;
+}
+function verslag() {
+  const a = Object.values(mijn.m).filter(x => x.i && x.i.ty !== ID && x.t > Date.now() - 35 * 864e5), r = x => `- ${x.i.t}, ${x.i.o} (score ${x.i.n})${(x.w || []).length ? ': ' + x.w.map(w => kl(RED[w])).join(', ') : ''}`, z = Object.entries(mijn.set).filter(([k, x]) => x.v != null && x.v !== STD[k] && !/^(bezoek|nee|kleur|view)/.test(k));
+  return [`Vacatureradar, weekverslag ${week()}`, `Repo: ${X.repo}`, '', 'Past bij me:', ...a.filter(x => x.r === 1 || (x.s && x.r !== -1)).map(r), '', 'Past niet:', ...a.filter(x => x.r === -1 || (x.g && x.r !== 1)).map(r), '', 'Mijn instellingen die afwijken van de standaard:', ...z.map(([k, x]) => `- ${k}: ${x.v}`), '', 'Bronnen die niet werken:', ...X.bronnen.filter(b => !b.ok).map(b => `- ${b.naam}: ${b.melding}`), '', 'Wat ik anders wil:', ''].join('\n');
+}
+/* ---------- aanpassen ---------- */
+const schuif = (k, t, n, max, stap, f = x => x) => `<label class="sl">${esc(t)}<b data-o="${esc(k)}">${f(n)}</b><input type="range" data-s="${esc(k)}" min="0" max="${max}" step="${stap}" value="${n}"></label>`;
+function cfg() {
+  const em = [...new Set([...V.filter(v => !stil(v)).map(v => v.o), ...X.bronnen.filter(b => !['rijk'].includes(b.type)).map(b => b.naam), ...Object.keys(mijn.set).filter(k => k.startsWith('uit.')).map(k => k.slice(4))])].sort((a, b) => a.localeCompare(b, 'nl')), eu = V.filter(v => v.r === 'eu' && score(v) < G('eu')).length, k = (o, a) => `<button type="button" class="pill" data-z="${esc(JSON.stringify(o))}" aria-pressed="${a}">`;
+  $('cfg').innerHTML = `<div class="dt"><button type="button" class="pill x" data-close>Klaar</button><div><h2>Aanpassen</h2><p>Scores en radar rekenen direct mee. In de Weekcheck kun je elke wijziging terugdraaien.</p></div>
+ <div><h3>Wat weegt zwaar?</h3>${Object.entries(WL).map(([w, t]) => schuif('w.' + w, t, G('w.' + w), 50, 5)).join('')}</div>
+ <div><h3>Onderwerpen</h3>${Object.keys(X.onderwerpen).map(w => schuif('th.' + w, TN(w), Math.round(G('th.' + w) * 100), 100, 5)).join('')}</div>
+ <div><h3>Soort werkgever</h3>${Object.keys(TYW).map(w => schuif('ty.' + w, w, Math.round(G('ty.' + w) * 100), 100, 5)).join('')}</div>
+ <div><h3>Verder</h3>${schuif('eu', 'Buiten Nederland tonen vanaf score', G('eu'), 95, 5)}<p class="hint">${mv(eu, 'vacature', 'vacatures')} buiten Nederland valt nu onder die grens.</p>${schuif('tech', 'Aftrek bij technische achtergrond', G('tech'), 40, 2)}${schuif('trainee', 'Extra punten voor een traineeship', G('trainee'), 30, 5)}</div>
+ <div><h3>Salarisschalen bij de overheid</h3><div class="kl">${[9, 10, 11, 12].map(n => k(['sch.' + n, !G('sch.' + n), `Schaal ${n} ${G('sch.' + n) ? 'uit' : 'aan'}`], G('sch.' + n)) + `Schaal ${n}</button>`).join('')}</div></div>
+ <div><h3><label for="t-plus">Extra punten voor deze woorden</label></h3><input class="txt" id="t-plus" data-t="plus" value="${esc(G('plus'))}" placeholder="Bijvoorbeeld: drones, NAVO"></div>
+ <div><h3><label for="t-woord">Verberg vacatures met deze woorden</label></h3><input class="txt" id="t-woord" data-t="woord" value="${esc(G('woord'))}" placeholder="Bijvoorbeeld: vastgoed"></div>
+ <div><h3>Weergave</h3><div class="kl">${[['kaarten', 'Kaarten'], ['lijst', 'Compacte lijst']].map(([n, t]) => k(['view', n], G('view') === n) + t + '</button>').join('')}</div></div>
+ <div><h3>Kleur</h3><div class="kl">${[['marine', 'Marineblauw', '#0c2148'], ['groen', 'Groen', '#004225'], ['zwart', 'Zwart', '#15171c']].map(([n, t, c]) => k(['kleur', n], G('kleur') === n) + `<span class="dot" style="background:${c}"></span>${t}</button>`).join('')}</div></div>
+ <div><h3>Werkgevers aan of uit</h3>${em.map(o => `<label class="ck"><input type="checkbox" data-u="${esc(o)}"${G('uit.' + o) ? '' : ' checked'}>${esc(o)}</label>`).join('')}</div>
+ <button type="button" class="pill" id="reset">Zet alles terug naar het begin</button></div>`;
+}
+function teken() {
+  document.documentElement.dataset.kleur = G('kleur'); for (const v of V) v.n = score(v);
+  radar(); filters(); if (tab === 'vacatures' || tab === 'bewaard') lijst(); if (tab === 'week') weekpagina(); if (tab === 'meer') meer(); straks(); nav(); meldingen();
+}
+const rust = matchMedia('(prefers-reduced-motion:reduce)');
+const glij = f => document.startViewTransition && !rust.matches && !document.querySelector('dialog[open]') ? document.startViewTransition(f) : f();
+function toast(t, undo, extra = '', ms = 6000) { $('toast').innerHTML = `<span>${esc(t)}${extra}</span>${undo ? '<button type="button" id="undo">Ongedaan maken</button>' : ''}`; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true }, ms) }
+function ga() {
+  const h = location.hash.slice(1); if (h === 'oud') { history.replaceState(0, '', '#' + tab); return oudWachtwoord() }
+  tab = NAV.some(x => x[0] === h) ? h : 'vacatures'; document.body.classList.remove('f'); const l = tab === 'vacatures' || tab === 'bewaard';
+  $('p-list').hidden = !l; $('hero').hidden = tab !== 'vacatures'; for (const x of ['week', 'vooruitblik', 'events', 'meer']) $('p-' + x).hidden = tab !== x;
+  if (l) { filters(); lijst() } if (tab === 'week') { keuze = null; weekpagina() } if (tab === 'meer') meer(); nav(); scrollTo(0, 0);
+}
+function oudWachtwoord() {
+  $('cfg').innerHTML = '<div class="dt"><button type="button" class="pill x" data-close>Sluit</button><h2>Vorige wachtwoord</h2><p>Vul het wachtwoord in dat je hiervoor gebruikte. Dan komen je bewaarde vacatures en instellingen mee.</p><form id="oudf" class="wk"><input class="txt" type="password" id="oudw" autocomplete="off" aria-label="Vorige wachtwoord" required><button class="pill p">Haal over</button></form></div>'; $('cfg').showModal();
+  $('oudf').addEventListener('submit', async e => { e.preventDefault(); try { mijn = voegSamen(mijn, await maakOpen(oudPak, await maakSleutel($('oudw').value, oudPak.zout, oudPak.rondes))); oudPak = null; $('cfg').close(); bewaar(); teken(); toast('Alles is meegekomen') } catch { toast('Dat wachtwoord past er niet op') } });
+}
+/* ---------- nieuwe gegevens ophalen ---------- */
+async function ververs() { try { const s = await json('data/status.json'); if (!s || s.tijd === X.tijd) return false; const p = await json('data/state.enc'); X = await maakOpen(p, key); standaard(); gegevens(); teken(); return true } catch { return false } }
+async function zoekNu() {
+  try { const r = await gh('/actions/workflows/radar.yml/dispatches', { method: 'POST', body: '{"ref":"main"}' }); if (r.status === 404) throw 0; toast('De radar zoekt. Over ongeveer vijf minuten staat het resultaat hier.', 0, '', 9000); clearInterval(klaarVoor); let n = 0; klaarVoor = setInterval(async () => { if (++n > 20) return clearInterval(klaarVoor); if (await ververs()) { clearInterval(klaarVoor); toast('Nieuwe ronde binnen') } }, 45e3) } catch { toast('Zoeken starten lukt niet. De sleutel mist het recht Actions.') }
+}
+/* ---------- klikken ---------- */
+const wissel = (a = [], x) => a.includes(x) ? a.filter(y => y !== x) : [...a, x], vind = id => V.find(v => v.id === id) || bewaarde().find(v => v.id === id);
+function doe(a, id) {
+  const v = vind(id); if (!v) return; if (a === 'open') return detail(id);
+  if (a === 'save') { merk(v, { s: M(id).s ? 0 : 1 }); lijst(); if ($('dlg').open) detail(id); return }
+  merk(v, { g: 1 }); laatste = id; $('dlg').close(); glij(teken);
+  toast('Weggeklikt. Waarom?', 1, `<span class="red" style="margin-top:6px">${Object.entries(RED).slice(0, 6).map(([k, t]) => `<button type="button" class="pill" style="color:var(--ink)" data-w3="${k}" data-id="${id}">${t}</button>`).join('')}</span>`, 11000);
+}
+document.addEventListener('click', e => {
+  const t = e.target, c = s => t.closest(s), id = c('[data-id]')?.dataset.id || nu; let b; if (!X) return;
+  if (b = c('[data-b]')) return detail(b.dataset.b); if (b = c('[data-a]')) return doe(b.dataset.a, c('.card')?.dataset.id || nu); if (b = c('[data-open]')) return detail(b.dataset.open);
+  if (b = c('[data-r]')) { const v = vind(b.dataset.id), r = +b.dataset.r; merk(v, { r: M(v.id).r === r ? 0 : r, w: r === 1 ? [] : M(v.id).w || [] }); if (tab === 'week') weekpagina(); if ($('dlg').open) detail(v.id); return }
+  if (b = c('[data-w2]')) { const v = vind(b.dataset.id); merk(v, { w: wissel(M(v.id).w, b.dataset.w2) }); if (tab === 'week') weekpagina(); if ($('dlg').open) detail(v.id); return }
+  if (b = c('[data-w3]')) { const m = mijn.m[b.dataset.id]; if (m) { m.w = [b.dataset.w3]; m.r = -1; m.t = Date.now(); bewaar(); toast('Onthouden. Je ziet het terug in de Weekcheck.') } return }
+  if (c('.open')) return detail(c('.card')?.dataset.id || id);
+  if (c('[data-close]')) return c('dialog').close(); if (t.tagName === 'DIALOG') return t.close();
+  if (c('#b-cfg') || c('#b-cfg2')) { cfg(); $('cfg').showModal(); $('cfg').scrollTop = 0; return }
+  if (c('#b-sync')) { b = c('#b-sync'); b.classList.add('bezig'); Promise.all([gelijk(), ververs()]).then(([, n]) => { b.classList.toggle('bezig', sync === 'bezig'); toast(sync === 'mis' ? $('b-sync').title : n ? 'Nieuwe gegevens binnen' : X.token ? 'Je bent bij, op al je apparaten' : 'Je bent bij. Bewaarde vacatures staan alleen op dit apparaat.') }); return }
+  if (b = c('[data-c]')) { const k = b.dataset.c; if (k === 'nieuw') F.nieuw = !F.nieuw; else if (k) F.ty = wissel(F.ty, k); else { F.ty = []; F.nieuw = false } const x = $('chips').scrollLeft; return void glij(() => { filters(); lijst(); $('chips').scrollLeft = x }) }
+  if (c('#wis')) { F = {}; return void glij(() => { filters(); lijst() }) } if (c('#b-f')) return document.body.classList.add('f'); if (c('#shade') || c('#klaar')) return document.body.classList.remove('f');
+  if (c('#undo')) { mijn.m[laatste] = { ...M(laatste), g: 0, r: 0, w: [], t: Date.now() }; bewaar(); $('toast').hidden = true; return void glij(teken) }
+  if (b = c('[data-back]')) { const k = b.dataset.back; mijn.m[k] = { ...M(k), g: 0, r: 0, w: [], t: Date.now() }; bewaar(); return teken() }
+  if (b = c('[data-erbij]')) { const w = b.dataset.erbij.toLowerCase().replace(/,/g, ' ').replace(/\s*\(.*?\)\s*/g, ' ').trim(); stel('erbij', [...new Set([...woorden('erbij'), w])].join(', '), 'Voortaan doorlaten: ' + b.dataset.erbij); b.textContent = 'Komt erbij'; b.disabled = true; return toast(X.token ? 'Vanaf de volgende zoekronde komt deze titel erdoor' : 'Genoteerd. Werkt pas als gelijk houden is ingesteld.') }
+  if (c('#zoeknu')) return void zoekNu(); if (c('#uitlog')) { stuur().finally(() => wis('sleutel').then(() => location.reload())); return }
+  if (b = c('[data-ja]')) { const v = voorstellen()[b.dataset.ja]; stel(v.k, v.naar, v.titel); teken(); return toast('Doorgevoerd') }
+  if (b = c('[data-nee]')) { const v = voorstellen()[b.dataset.nee]; zet('nee.' + v.k, v.ev); return weekpagina() }
+  if (b = c('[data-terug]')) { const l = mijn.log.find(x => x.t === +b.dataset.terug); l.terug = 1; zet(l.k, l.van ?? null); teken(); return toast('Teruggedraaid') }
+  if (c('#rond')) { if (!mijn.wk[week()]) { mijn.wk[week()] = Date.now(); bewaar(); teken(); scrollTo({ top: 0, behavior: 'smooth' }); toast('Klaar voor deze week') } return }
+  if (c('#verslag')) { navigator.clipboard.writeText(verslag()).then(() => toast('Gekopieerd. Plak het in Claude.'), () => toast('Kopiëren mag niet van je browser')); return }
+  if (b = c('[data-z]')) { const [k, v, l] = JSON.parse(b.dataset.z); l ? stel(k, v, l) : zet(k, v); const y = $('cfg').scrollTop; teken(); cfg(); $('cfg').scrollTop = y; return }
+  if (c('#reset')) { for (const k in mijn.set) if (!/^bezoek/.test(k)) mijn.set[k] = { v: null, t: Date.now() }; bewaar(); teken(); cfg(); toast('Alles staat weer op de beginstand') }
+});
+const waarde = i => /^(th|ty)\./.test(i.dataset.s) ? i.value / 100 : +i.value;
+document.addEventListener('input', e => { const t = e.target; if (!X) return; if (t.id === 'q') { q = t.value.trim().toLowerCase(); lijst() } if (t.dataset.s) { [...$('cfg').querySelectorAll('[data-o]')].find(x => x.dataset.o === t.dataset.s).textContent = t.value; OV = { [t.dataset.s]: waarde(t) }; for (const v of V) v.n = score(v); OV = null } });
+document.addEventListener('change', e => {
+  const t = e.target; if (!X) return;
+  if (t.dataset.f) { F[t.dataset.f] = wissel(F[t.dataset.f], t.value); const f = t.dataset.f, v = t.value; filters(); lijst();[...document.querySelectorAll('[data-f]')].find(x => x.dataset.f === f && x.value === v)?.focus({ preventScroll: true }) }
+  if (t.dataset.s) { const k = t.dataset.s, n = /^w\./.test(k) ? 'Gewicht ' + WL[k.slice(2)] : /^th\./.test(k) ? 'Onderwerp ' + TN(k.slice(3)) : /^ty\./.test(k) ? 'Soort ' + k.slice(3) : { eu: 'Grens buiten Nederland', tech: 'Aftrek techniek', trainee: 'Extra voor traineeship' }[k], f = x => /^t[hy]\./.test(k) ? Math.round(x * 100) : x; stel(k, waarde(t), `${n} van ${f(G(k))} naar ${t.value}`); teken() }
+  if (t.dataset.u) { const k = 'uit.' + t.dataset.u; stel(k, !t.checked, `${t.dataset.u} ${t.checked ? 'aan' : 'uit'}gezet`); teken() }
+  if (t.dataset.t) { const k = t.dataset.t; stel(k, t.value.trim(), { zoek: 'Zoekwoorden Rijk', erbij: 'Titels die altijd mogen', plus: 'Woorden met extra punten', woord: 'Verborgen woorden' }[k] + ': ' + (t.value.trim() || 'leeg')); teken() }
+  if (t.id === 'note') { const v = vind(nu); if (v) merk(v, { n: t.value }) }
+  if (t.id === 'sort') { sort = t.value; glij(lijst) }
+});
+addEventListener('hashchange', () => { if (X) ga() }); smal.addEventListener('change', () => { if (X) nav() });
+document.addEventListener('visibilitychange', () => { if (!X || !key) return; if (document.hidden) { const n = $('note'); if (n && $('dlg').open && n.value !== (M(nu).n || '')) { const v = vind(nu); if (v) merk(v, { n: n.value }) } stuur() } else { gelijk(); ververs() } });
+begin();

@@ -1,26 +1,30 @@
-"""Tijdelijk: probeert mogelijke nieuwe bronnen."""
+"""Tijdelijk: bekijkt de opbouw van een verzamelsite en de eventskalender."""
 import re
-from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 from radar.web import Web
+from radar.bronnen import _ld
 w = Web()
-def links(u, pat, n=25):
-    print("\n==", u)
+for u in ("https://www.defencejobs.org/jobs/country/netherlands", "https://www.defencejobs.org/jobs/country/netherlands/page/2", "https://www.defencejobs.org/jobs/country/netherlands?page=2"):
     try:
-        a = w.haal(u); s = BeautifulSoup(a.text, "lxml"); print(a.status_code, a.url, len(a.text)); z = {}
-        for l in s.find_all("a", href=True): z.setdefault(urljoin(a.url, l["href"]), re.sub(r"\s+", " ", l.get_text(" ")).strip()[:120])
-        k = [(x, t) for x, t in z.items() if re.search(pat, x, re.I)]; print(len(k), "van", len(z))
-        for x, t in k[:n]: print(x, "|", t)
-        return a.text
-    except Exception as e: print("FOUT", str(e)[:150]); return ""
-for u, p in (("https://www.europol.europa.eu/work-with-us/careers/open-vacancies", "vacan|recruit"), ("https://jobs.kpn.com/vacatures", "vacature"), ("https://werkenbij.portofrotterdam.com/go/Alle-vacatures/9799057/", "job/"), ("https://www.hensoldt.nl/", "."),
-             ("https://defencejobs.org/", "job|company|netherl"), ("https://defencejobs.org/jobs", "job"), ("https://dronexl.co/jobs/", "job"), ("https://quantum-systems.com/careers/", "job|career"), ("https://www.tekever.com/careers/", "job|career"),
-             ("https://www.arx-robotics.com/careers", "job|career"), ("https://tytan-technologies.com/careers", "job|career"), ("https://www.rheinmetall.com/en/career/vacancies", "job|vacan"), ("https://www.asml.com/en/careers/find-your-job", "find-your-job/", ), ("https://www.shell.com/careers.html", "career"), ("https://www.careers.philips.com/", "job"),
-             ("https://www.werkenbijtennet.nl/en/vacancies", "vacanc|/job"), ("https://www.fokkerservicesgroup.com/careers", "vacan|job|career"), ("https://www.gkn.com/en/careers", "job"), ("https://www.thalesgroup.com/nl/countries/europe/netherlands", "career|job|vacat"), ("https://www.havenbedrijfrotterdam.nl", "werken")):
-    links(u, p)
-t = links("https://werkenbijdefensie.nl/ontmoet-defensie", "evenement")
-s = BeautifulSoup(t, "lxml")
-print([x.get("src") for x in s.find_all("script")][:20])
+        a = w.haal(u); s = BeautifulSoup(a.text, "lxml"); j = [l["href"] for l in s.find_all("a", href=True) if re.search(r"/jobs/netherlands/", l["href"])]
+        print("\n==", u, a.status_code, len(a.text), len(j), len(set(j))); print("\n".join(list(dict.fromkeys(j))[:60]))
+        print("nav", [l["href"] for l in s.find_all("a", href=True) if "page" in l["href"]][:12])
+        if u.endswith("netherlands") and j:
+            l = s.find("a", href=j[0]); k = l
+            for _ in range(4): k = k.parent
+            print(re.sub(r"\s+", " ", str(k))[:3500])
+            d = w.haal("https://www.defencejobs.org" + j[0] if j[0].startswith("/") else j[0]); z = BeautifulSoup(d.text, "lxml"); print("LD", str(_ld(z))[:1800]); print("H1", z.h1); print([l["href"] for l in z.find_all("a", href=True) if "defencejobs" not in l["href"] and l["href"].startswith("http")][:12])
+    except Exception as e: print("FOUT", u, str(e)[:200])
+for u in ("https://werkenbijdefensie.nl/sitemap.xml", "https://werkenbijdefensie.nl/robots.txt"):
+    try:
+        a = w.haal(u); print("\n==", u, len(a.text)); print(a.text[:900]); print([x for x in re.findall(r"<loc>([^<]+)", a.text) if re.search("evenement|event", x)][:60])
+    except Exception as e: print("FOUT", u, str(e)[:200])
+a = w.haal("https://werkenbijdefensie.nl/ontmoet-defensie"); s = BeautifulSoup(a.text, "lxml")
 for x in s.find_all("script"):
-    if x.string and re.search("event|evenement", x.string, re.I): print("SCRIPT", len(x.string), re.sub(r"\s+", " ", x.string)[:1500])
-print(re.sub(r"\s+", " ", str(s.find("main")))[:5000])
+    if x.string and "showAuthentication" in x.string:
+        t = x.string
+        for m in re.finditer(r"api|graphql|endpoint|algolia|typesense|search", t): print(re.sub(r"\s+", " ", t[max(0, m.start()-80):m.end()+140]))
+print(re.sub(r"\s+", " ", s.body.get_text(" "))[:1500])
+for x in s.find_all("script", src=True):
+    if "globals" in x["src"] or "main" in x["src"] or "app" in x["src"].split("/")[-1]:
+        t = w.haal("https://werkenbijdefensie.nl" + x["src"]).text; print("JS", x["src"], len(t), sorted(set(re.findall(r"[\"'`](/(?:api|ajax|json|events?|evenement)[^\"'`]{0,80})", t)))[:40])

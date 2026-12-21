@@ -41,6 +41,8 @@
     {"naam": "Swarmer", "type": "schaal", "kort": "SW", "via": "ashby", "code": "swarmer"},
     {"naam": "Cambridge Aerospace", "type": "schaal", "kort": "CA", "via": "ashby", "code": "cambridge-aerospace"},
     {"naam": "Harmattan AI", "type": "schaal", "kort": "HA", "via": "ashby", "code": "harmattan-ai"},
+    {"naam": "ARX Robotics", "type": "schaal", "kort": "ARX", "via": "greenhouse", "code": "arxroboticsgmbh"},
+    {"naam": "Fokker Services", "type": "groot", "kort": "FS", "via": "pagina", "url": "https://fokkerservicesgroup.com/careers", "link": "/careers/[^/#?]+/?$", "plaats": "Hoofddorp"},
     {"naam": "Airborne", "type": "schaal", "kort": "AIR", "via": "recruitee", "code": "airborne"},
     {"naam": "NAVO", "aan": false, "zelf": "https://nato.taleo.net/careersection/2/jobsearch.ftl?lang=en", "type": "rijk", "kort": "NAVO", "via": "geen"},
     {"naam": "Europol", "aan": false, "zelf": "https://www.europol.europa.eu/work-with-us/careers/open-vacancies", "type": "rijk", "kort": "EUR", "via": "geen"},

@@ -264,7 +264,7 @@ def main():
     uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan", "Te senior")}
     bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
-             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship")},
+             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}
     tok = (os.environ.get("RADAR_TOKEN") or "").strip()
     if tok:
