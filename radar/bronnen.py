@@ -165,6 +165,28 @@ def pagina_detail(w, b, v):
     return uit
 
 
+def verzamel(w, b, c):
+    """Verzamelsite: vult de eigen bronnen aan met werkgevers die er nog niet in staan."""
+    eigen = [re.sub(r"\W", "", x.lower()) for x in c["_eigen"]]
+    uit = {}
+    for n in range(1, b.get("paginas", 6) + 1):
+        a = w.haal(b["url"].replace("{n}", str(n)))
+        s, nu, nieuw = BeautifulSoup(a.text, "lxml"), None, 0
+        for l in s.find_all("a", href=True):
+            u, t = urljoin(a.url, l["href"]).split("?")[0], re.sub(r"\s+", " ", l.get_text(" ")).strip()
+            if re.search(b["link"], u):
+                nu = uit.get(u)
+                if nu is None:
+                    nu, nieuw = uit.setdefault(u, {"t": "", "p": b["plaats"], "u": u, "org": ""}), nieuw + 1
+                if len(t) > len(nu["t"]) and len(t) < 160:
+                    nu["t"] = t
+            elif "/companies/" in u and nu and not nu["org"] and t:
+                nu["org"] = t
+        if not nieuw:
+            break
+    return [v for v in uit.values() if v["t"] and v["org"] and not any(e in re.sub(r"\W", "", v["org"].lower()) for e in eigen)]
+
+
 # ---- Rijksoverheid -------------------------------------------------------------------------------------------------
 def _kaart(k, basis):
     a = k.select_one("h2 a, h3 a, a[href*='/vacatures/']")
@@ -232,5 +254,5 @@ def rijk_detail(w, b, v):
     return uit
 
 
-WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, rijk=rijk)
-DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, rijk=rijk_detail)
+WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, verzamel=verzamel, rijk=rijk)
+DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, verzamel=pagina_detail, rijk=rijk_detail)

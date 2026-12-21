@@ -99,7 +99,7 @@ def jaren(t, ruim=False):
         if raak and not RUIS.search(t[max(0, m.start() - 35):m.end() + 28]):
             n = _g(m.group(1))
             if 0 < n <= 25:
-                uit.append((n, re.sub(r"\s+", " ", m.group(0))))
+                uit.append((n, f"{n} tot {_g(m.group(2))} jaar" if m.group(2) else f"{n} jaar" + (" of meer" if re.search(r"\+|or more|of meer|plus", m.group(0)) else "")))
     return max(uit) if uit else None
 
 

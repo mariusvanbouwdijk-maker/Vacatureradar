@@ -27,6 +27,9 @@ LANDEN = {"germany": "Duitsland", "united kingdom": "Verenigd Koninkrijk", "uk":
           "italy": "Italië", "poland": "Polen", "austria": "Oostenrijk", "switzerland": "Zwitserland", "estonia": "Estland", "greece": "Griekenland", "ukraine": "Oekraïne", "portugal": "Portugal", "finland": "Finland", "ireland": "Ierland", "deutschland": "Duitsland"}
 
 
+STEDEN = {"london": "Londen", "munich": "München", "berlin": "Berlijn", "paris": "Parijs", "warsaw": "Warschau", "brussels": "Brussel", "copenhagen": "Kopenhagen", "the hague": "Den Haag", "'s-gravenhage": "Den Haag", "vienna": "Wenen", "rome": "Rome", "lisbon": "Lissabon"}
+
+
 def plaats_kort(p):
     m = re.search(r"\d+\w* te ([A-Z][\w' ]+)", p)
     if m:
@@ -39,10 +42,11 @@ def plaats_kort(p):
     for x in nl or [x for x in d if EU.search(x)] or d:
         k = [y.strip() for y in x.split(",") if y.strip()]
         if nl:
-            k = [y for y in k if not re.fullmatch(r"(the )?(netherlands|nederland)|nld?|(noord|zuid)-holland|utrecht", y, re.I) or y == k[0] and not re.search("netherl|nederl", y, re.I)] or ["Nederland"]
+            k = [STEDEN.get(y.lower(), y) for y in k if not re.fullmatch(r"(the )?(netherlands|nederland)|nld?|(noord|zuid)-holland|utrecht", y, re.I) or y == k[0] and not re.search("netherl|nederl", y, re.I)] or ["Nederland"]
             uit.append(k[0])
         else:
             land = next((LANDEN[y.lower()] for y in k if y.lower() in LANDEN), "")
+            k = [STEDEN.get(y.lower(), y) for y in k]
             uit.append(k[0] if not land or k[0].lower() in LANDEN else f"{k[0]}, {land}")
     uit = list(dict.fromkeys(LANDEN.get(x.lower(), x) for x in uit))
     if len(uit) > 1:

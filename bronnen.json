@@ -44,6 +44,7 @@
     {"naam": "ARX Robotics", "type": "schaal", "kort": "ARX", "via": "greenhouse", "code": "arxroboticsgmbh"},
     {"naam": "Fokker Services", "type": "groot", "kort": "FS", "via": "pagina", "url": "https://fokkerservicesgroup.com/careers", "link": "/careers/[^/#?]+/?$", "plaats": "Hoofddorp"},
     {"naam": "Airborne", "type": "schaal", "kort": "AIR", "via": "recruitee", "code": "airborne"},
+    {"naam": "DefenceJobs", "type": "groot", "kort": "DJ", "via": "verzamel", "url": "https://www.defencejobs.org/jobs/search?country=netherlands&page={n}", "link": "/jobs/netherlands/[^/]+/[^/]+$", "plaats": "Nederland", "paginas": 7},
     {"naam": "NAVO", "aan": false, "zelf": "https://nato.taleo.net/careersection/2/jobsearch.ftl?lang=en", "type": "rijk", "kort": "NAVO", "via": "geen"},
     {"naam": "Europol", "aan": false, "zelf": "https://www.europol.europa.eu/work-with-us/careers/open-vacancies", "type": "rijk", "kort": "EUR", "via": "geen"},
     {"naam": "Magnet.me", "aan": false, "zelf": "https://magnet.me/nl-NL/vacatures", "type": "rijk", "kort": "MAG", "via": "geen"},

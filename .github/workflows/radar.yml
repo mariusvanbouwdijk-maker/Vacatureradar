@@ -1,0 +1,76 @@
+name: Vacatureradar
+run-name: ${{ github.event_name == 'schedule' && 'Zoekronde' || github.event_name == 'workflow_dispatch' && 'Zoekronde, zelf gestart' || 'Zoekronde na een aanpassing' }}
+on:
+  schedule: # drie keer per dag, tijden in UTC
+    - cron: "17 5 * * *"
+    - cron: "17 11 * * *"
+    - cron: "47 16 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["radar/**", "site/**", "*.json", "requirements.txt", ".github/workflows/radar.yml"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: radar
+  cancel-in-progress: false
+jobs:
+  zoek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      pages: ${{ steps.pages.outputs.aan }}
+    env:
+      GIT_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Vorige ronde ophalen
+        run: |
+          mkdir -p vorig
+          git fetch -q --depth 1 origin data && for f in state.enc cache.enc status.json; do git show FETCH_HEAD:$f > vorig/$f 2>/dev/null || rm -f vorig/$f; done || echo "Eerste ronde"
+          git fetch -q --depth 1 origin mijn && { git show FETCH_HEAD:mijn.enc > vorig/mijn.enc 2>/dev/null || rm -f vorig/mijn.enc; } || echo "Nog geen eigen keuzes"
+      - name: Zoeken
+        run: python -m radar
+        env:
+          RADAR_WACHTWOORD: ${{ secrets.RADAR_WACHTWOORD }}
+          RADAR_TOKEN: ${{ secrets.RADAR_TOKEN }}
+      - name: Resultaat bewaren
+        run: |
+          git config --global user.name radar && git config --global user.email radar@users.noreply.github.com
+          (cd uit && git init -q -b data && git add status.json $(ls state.enc cache.enc 2>/dev/null) && git commit -qm "Zoekronde" && git push -qf "$GIT_URL" data)
+          if ! git ls-remote --exit-code "$GIT_URL" refs/heads/mijn > /dev/null; then
+            mkdir /tmp/mijn && cd /tmp/mijn && git init -q -b mijn && echo "Versleutelde keuzes uit het dashboard." > README.md && git add . && git commit -qm "Begin" && git push -q "$GIT_URL" mijn
+          fi
+      - name: Website klaarzetten
+        run: |
+          mkdir -p _site && cp -r site/. _site/ && mkdir -p _site/data
+          cp uit/status.json _site/data/ && { cp uit/state.enc _site/data/ 2>/dev/null || true; }
+          sed -i "s/radar-1/radar-${GITHUB_SHA::7}/" _site/sw.js
+      - id: pages
+        name: Staat GitHub Pages aan?
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/${{ github.repository }}/pages)
+          echo "aan=$([ "$code" = 200 ] && echo ja || echo nee)" >> "$GITHUB_OUTPUT"
+          [ "$code" = 200 ] || echo "::warning::GitHub Pages staat nog uit. Zet bij Settings, Pages de Source op GitHub Actions."
+      - if: steps.pages.outputs.aan == 'ja'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  site:
+    needs: zoek
+    if: needs.zoek.outputs.pages == 'ja'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.zet.outputs.page_url }}
+    steps:
+      - id: zet
+        uses: actions/deploy-pages@v5

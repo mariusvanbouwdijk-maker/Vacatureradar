@@ -209,6 +209,7 @@ def main():
         except Exception:
             pass
     c["_ver"] = VERSIE + hashlib.sha1(json.dumps(c, sort_keys=True).encode()).hexdigest()[:8]
+    c["_eigen"] = [b["naam"].split()[0] for b in B["bronnen"]]
     bs = [b for b in B["bronnen"] if b.get("aan", True) and b["via"] in WIJZE]
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda b: lees(b, c, cache), bs))
@@ -227,7 +228,8 @@ def main():
         st["goed_op"] = NU.isoformat(timespec="minutes") if st["ok"] else vor.get("goed_op", "")
         for v in uit:
             v["bron"] = b["naam"]
-            v["eerst"] = eerste.get(v["id"], NU.isoformat(timespec="minutes"))
+            # bij de allereerste ronde is niet alles nieuw, dan telt de plaatsingsdatum
+            v["eerst"] = eerste.get(v["id"]) or (NU.isoformat(timespec="minutes") if oud["vac"] else v["post"] or dagen(VANDAAG, -30))
             vac.setdefault(v["id"], v)
         if not st["ok"]:
             for v in was.values():

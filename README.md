@@ -1,3 +1,46 @@
 # Vacatureradar
 
-Zoekt een paar keer per dag naar vacatures in defensie en veiligheid en toont ze in een eigen dashboard.
+Zoekt drie keer per dag naar vacatures in defensie en veiligheid en toont ze in een eigen dashboard. Er komt geen AI aan te pas: alles werkt met vaste regels die je zelf kunt aanpassen.
+
+## Bijsturen
+
+Het meeste gaat in het dashboard zelf, via **Aanpassen** en de **Weekcheck**. Die keuzes worden versleuteld bewaard en gelden op al je apparaten.
+
+Voor grotere veranderingen pas je een van deze bestanden aan. Klik in GitHub op het bestand, dan op het potlood, en daarna op Commit changes. De radar zoekt dan meteen opnieuw.
+
+| Bestand | Wat je er regelt |
+| --- | --- |
+| `instellingen.json` | Onderwerpen met hun zoekwoorden, gewichten, salarisschalen, titels die afvallen, voorkeursplaatsen |
+| `bronnen.json` | Welke werkgevers de radar leest. Met `"aan": false` zet je er een uit |
+| `vooruitblik.json` | Programma's die later opengaan, events en open sollicitaties |
+
+Een werkgever toevoegen kan met één regel als hij een van deze systemen gebruikt:
+
+| `via` | Herken je aan | `code` |
+| --- | --- | --- |
+| `greenhouse` | job-boards.greenhouse.io/**naam** | naam |
+| `lever` | jobs.lever.co/**naam** | naam |
+| `ashby` | jobs.ashbyhq.com/**naam** | naam |
+| `workable` | apply.workable.com/**naam** | naam |
+| `recruitee` | **naam**.recruitee.com | naam |
+| `teamtailor`, `personio` | eigen adres | gebruik `url` |
+
+## Hoe het werkt
+
+1. `.github/workflows/radar.yml` start drie keer per dag `python -m radar`.
+2. Het script leest alle bronnen, zeeft ze en versleutelt het resultaat met `RADAR_WACHTWOORD` (AES-256, sleutel via PBKDF2).
+3. De website staat op GitHub Pages en ontsleutelt alles in de browser. Zonder wachtwoord is er niets te lezen.
+4. Eigen keuzes staan versleuteld op de tak `mijn`, de laatste zoekronde op de tak `data`.
+
+De radar houdt zich aan `robots.txt`, leest rustig en slaat sites over die automatisch zoeken weigeren.
+
+## Geheimen
+
+| Naam | Nodig | Waarvoor |
+| --- | --- | --- |
+| `RADAR_WACHTWOORD` | ja | Minstens 12 tekens. Hiermee log je in op het dashboard |
+| `RADAR_TOKEN` | nee | Houdt telefoon en laptop gelijk en laat de knop Zoek nu werken. Fijnmazig token met alleen toegang tot deze repo: Contents en Actions op Read and write |
+
+## Testen
+
+`python tests/test_site.py staat.json` opent de website op telefoon- en laptopformaat met een nagemaakte GitHub.

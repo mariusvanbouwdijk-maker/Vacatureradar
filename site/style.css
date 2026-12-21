@@ -152,3 +152,7 @@ textarea,.txt{width:100%;border:1px solid var(--line);border-radius:12px;backgro
 @media(min-width:900px){.stat{grid-template-columns:repeat(4,minmax(0,1fr))}.wk .two{gap:20px;align-items:start}}
 .hint{color:var(--soft);font-size:13.5px}
 #toast span{padding-block:9px}
+#toast{flex-wrap:wrap}#toast span{flex:1 1 200px}#toast .red{display:flex;flex-basis:100%}#toast .red button{border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:999px;color:inherit;text-decoration:none;font-size:14px;min-height:40px;padding:0 12px}
+@media(min-width:900px){#toast{max-width:460px}}
+.eis{display:grid;gap:8px;margin-top:8px}.eis li{padding-inline-start:18px;position:relative}.eis li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+#filters .ck{padding-block:5px;line-height:1.3}

@@ -227,7 +227,7 @@ function straks() {
 const staven = (el, o) => { const m = Math.max(1, ...o.map(x => x[1])); $(el).innerHTML = o.map(([k, n]) => `<div title="${esc(k)}: ${n}"><span>${esc(k)}</span><i style="--w:${n / m * 100}%">${n}</i></div>`).join('') };
 function meer() {
   const a = basis(); staven('b-org', Object.keys(SOORT).map(k => [k, a.filter(v => v.ty === k).length]).filter(x => x[1]));
-  const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); staven('b-week', [0, 1, 2, 3, 4, 5].map(i => { const b = new Date(m), e = new Date(m); b.setDate(m.getDate() + i * 7); e.setDate(b.getDate() + 6); return [`${b.getDate()} ${MND[b.getMonth()]} tot ${e.getDate()} ${MND[e.getMonth()]}`, a.filter(v => v.dl && D(v.dl) >= b && D(v.dl) <= e).length] }));
+  const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); staven('b-week', [0, 1, 2, 3, 4, 5].map(i => { const b = new Date(m); b.setDate(m.getDate() + i * 7); const e = new Date(b); e.setDate(b.getDate() + 6); return [`${b.getDate()} ${MND[b.getMonth()]} tot ${e.getDate()} ${MND[e.getMonth()]}`, a.filter(v => v.dl && D(v.dl) >= b && D(v.dl) <= e).length] }));
   $('opn').innerHTML = X.vooruit.open_sollicitatie.map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.titel)}</a><span>${esc(x.tekst)}</span></li>`).join('');
   const g = Object.entries(mijn.m).filter(([, x]) => x.g).sort((x, y) => y[1].t - x[1].t); $('arch').innerHTML = g.map(([id, x]) => `<li>${esc(x.i.t)}, ${esc(x.i.o)}<button type="button" class="pill" data-back="${id}">Zet terug</button></li>`).join('') + X.arch.filter(v => !M(v.id).g).slice(-40).reverse().map(v => li(v.t + ', ' + v.o, 'Gesloten ' + nl(v.dicht))).join('') || li('Nog leeg', '');
   $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
@@ -242,7 +242,7 @@ function detail(id) {
  <p>${esc(v.s)}</p>
  ${v.weg ? '' : `<dl class="facts">${[['Plaats', v.p], ['Sluit', v.dl ? nl(v.dl) + ' (' + mv(dagen(v.dl), 'dag', 'dagen') + ')' : 'Geen datum'], ['Salaris', (v.sal || 'Onbekend') + (v.sch ? ', schaal ' + v.sch : '')], ['Uren', v.h || 'Niet genoemd'], ['Contract', v.ct || 'Niet genoemd'], ['Start', v.start || 'Niet genoemd'], ['Haalbaarheid', v.kans], ['Geplaatst', v.post ? nl(v.post) : 'Niet genoemd']].map(([x, y]) => `<div><dt>${x}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>
  <div><h3>Waarom ${v.n} punten</h3><ul class="pm">${a.map(x => `<li>${esc(x)}</li>`).join('')}${b.map(x => `<li class="m">${esc(x)}</li>`).join('')}</ul></div>
- <div><h3>Wat ze vragen</h3><p style="margin-top:6px"><b>${esc(v.ex)}.</b></p>${v.q.length ? `<ul class="pm">${v.q.map(x => `<li style="display:block">${esc(x)}</li>`).join('')}</ul>` : '<p>De eisen staan alleen op de pagina zelf.</p>'}</div>`}
+ <div><h3>Wat ze vragen</h3><p style="margin-top:6px"><b>${esc(v.ex)}.</b></p>${v.q.length ? `<ul class="eis">${v.q.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>De eisen staan alleen op de pagina zelf.</p>'}</div>`}
  ${stil(v) ? '<div><h3>De radar onthoudt hier niets</h3><p>Bij de MIVD en AIVD slaat de radar geen klik, status of notitie op. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3>Past dit bij je?</h3><div class="btns" style="margin-top:8px">${oordeel(id)}</div>${redenen(id)}</div><div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
   if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0 }
 }
@@ -253,7 +253,7 @@ const redenen = id => M(id).r === -1 ? `<p style="margin:12px 0 8px">Waarom niet
 function week(d = new Date()) { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); return x.getUTCFullYear() + '-W' + String(Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)).padStart(2, '0') }
 const maandag = () => { const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return +m };
 function kies() {
-  if (keuze) return keuze; const al = V.filter(v => M(v.id).r && M(v.id).t > maandag() && !stil(v)), vrij = basis().filter(v => !stil(v) && !M(v.id).r && !M(v.id).s).sort((x, y) => y.n - x.n);
+  if (keuze) return keuze; const al = V.filter(v => M(v.id).r && !M(v.id).g && M(v.id).t > maandag() && !stil(v)), vrij = basis().filter(v => !stil(v) && !M(v.id).r && !M(v.id).s).sort((x, y) => y.n - x.n);
   const top = vrij.slice(0, 3), rest = vrij.slice(3), mid = rest.length ? [rest[Math.floor(rest.length / 3)], rest[Math.floor(rest.length * .7)]] : []; return keuze = [...new Set([...al, ...top, ...mid])].slice(0, Math.max(5, al.length)).map(v => v.id);
 }
 /* Vaste regels, geen AI: telt je oordelen sinds de laatste wijziging en stelt pas iets voor bij genoeg bewijs. */
@@ -277,7 +277,7 @@ function voorstellen() {
 function effect(v) { const voor = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = { [v.k]: v.naar }; const na = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = null; let op = 0, af = 0, weg = 0; voor.forEach((x, i) => { if (x[1] && !na[i][1]) weg++; else if (na[i][0] > x[0]) op++; else if (na[i][0] < x[0]) af++ }); return [op && mv(op, 'vacature stijgt', 'vacatures stijgen'), af && mv(af, 'vacature zakt', 'vacatures zakken'), weg && mv(weg, 'vacature verdwijnt', 'vacatures verdwijnen')].filter(Boolean).join(', ') || 'nu nog geen verschil, wel bij nieuwe vacatures' }
 function weekpagina() {
   const w = week(), af = mijn.wk[w], mm = maandag(), a = basis(), ids = kies(), vs = voorstellen(), lg = [...mijn.log].reverse().slice(0, 12), nr = +w.slice(6);
-  const st = [[a.filter(v => Date.parse(v.eerst) >= mm || (v.post && +D(v.post) >= mm)).length, 'nieuw deze week'], [a.filter(v => v.dl && dagen(v.dl) <= 7).length, 'sluiten binnen een week'], [bewaarde().length, 'bewaard'], [X.arch.filter(v => +D(v.dicht) >= mm).length, 'gesloten deze week']];
+  const st = [[a.filter(v => (v.post ? +D(v.post) : Date.parse(v.eerst)) >= mm).length, 'nieuw deze week'], [a.filter(v => v.dl && dagen(v.dl) <= 7).length, 'sluiten binnen een week'], [bewaarde().length, 'bewaard'], [X.arch.filter(v => +D(v.dicht) >= mm).length, 'gesloten deze week']];
   $('p-week').innerHTML = `<div class="wk"><h2>Weekcheck, week ${nr}</h2><p style="color:var(--soft)">${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar, bijsturen kan altijd.' : 'Geef een paar oordelen, kijk welke bijsturing de radar voorstelt en rond af. De radar verandert niets zonder jouw akkoord.'}</p>
  <div class="stat">${st.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
  <div class="two"><section class="blok"><h3>1. Klopt dit?</h3><p>Drie die hoog scoren en twee uit het midden. Zo leert de radar het verschil.</p>${ids.map(id => V.find(v => v.id === id)).filter(Boolean).map(v => `<div class="oord"><div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}, ${esc(v.p)}</small><button type="button" class="open" data-open="${v.id}">${esc(v.t)}</button></div>${ring(v.n)}</div><div class="btns">${oordeel(v.id)}</div>${redenen(v.id)}</div>`).join('') || '<p>Er zijn nu geen vacatures om te beoordelen.</p>'}</section>
@@ -315,7 +315,7 @@ function teken() {
 }
 const rust = matchMedia('(prefers-reduced-motion:reduce)');
 const glij = f => document.startViewTransition && !rust.matches && !document.querySelector('dialog[open]') ? document.startViewTransition(f) : f();
-function toast(t, undo, extra = '', ms = 6000) { $('toast').innerHTML = `<span>${esc(t)}${extra}</span>${undo ? '<button type="button" id="undo">Ongedaan maken</button>' : ''}`; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true }, ms) }
+function toast(t, undo, extra = '', ms = 6000) { $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" id="undo">Ongedaan maken</button>' : ''}${extra}`; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true }, ms) }
 function ga() {
   const h = location.hash.slice(1); if (h === 'oud') { history.replaceState(0, '', '#' + tab); return oudWachtwoord() }
   tab = NAV.some(x => x[0] === h) ? h : 'vacatures'; document.body.classList.remove('f'); const l = tab === 'vacatures' || tab === 'bewaard';
@@ -337,7 +337,7 @@ function doe(a, id) {
   const v = vind(id); if (!v) return; if (a === 'open') return detail(id);
   if (a === 'save') { merk(v, { s: M(id).s ? 0 : 1 }); lijst(); if ($('dlg').open) detail(id); return }
   merk(v, { g: 1 }); laatste = id; $('dlg').close(); glij(teken);
-  toast('Weggeklikt. Waarom?', 1, `<span class="red" style="margin-top:6px">${Object.entries(RED).slice(0, 6).map(([k, t]) => `<button type="button" class="pill" style="color:var(--ink)" data-w3="${k}" data-id="${id}">${t}</button>`).join('')}</span>`, 11000);
+  toast('Weggeklikt. Waarom?', 1, `<span class="red">${Object.entries(RED).slice(0, 6).map(([k, t]) => `<button type="button" data-w3="${k}" data-id="${id}">${t}</button>`).join('')}</span>`, 11000);
 }
 document.addEventListener('click', e => {
   const t = e.target, c = s => t.closest(s), id = c('[data-id]')?.dataset.id || nu; let b; if (!X) return;
