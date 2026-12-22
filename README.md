@@ -4,7 +4,7 @@ Zoekt drie keer per dag naar vacatures in defensie en veiligheid en toont ze in 
 
 ## Bijsturen
 
-Het meeste gaat in het dashboard zelf, via **Aanpassen** en de **Weekcheck**. Die keuzes worden versleuteld bewaard en gelden op al je apparaten.
+Het meeste gaat in het dashboard zelf, via **Instellingen** en de **Weekcheck**. Die keuzes worden versleuteld bewaard en gelden op al je apparaten.
 
 Voor grotere veranderingen pas je een van deze bestanden aan. Klik in GitHub op het bestand, dan op het potlood, en daarna op Commit changes. De radar zoekt dan meteen opnieuw.
 

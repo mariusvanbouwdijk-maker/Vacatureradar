@@ -58,15 +58,15 @@ with sync_playwright() as pw:
         p.goto(URL); p.fill("#ww", WW); p.click("#in button"); p.wait_for_selector("#app:not([hidden]) .card", timeout=15000)
     tc, t = nieuw("telefoon", 375, 780, tel=True)
     t.goto(URL); t.wait_for_selector("#ww"); schiet(t, "tel-inlog"); t.fill("#ww", "fout wachtwoord"); t.click("#in button"); t.wait_for_selector("#fout:not([hidden])"); ok("verkeerd wachtwoord geweigerd", t.locator("#app").is_hidden())
-    binnen(t); n0 = t.locator(".card").count(); ok(f"kaarten zichtbaar ({n0})", n0 > 15); breedte(t, "tel lijst"); schiet(t, "tel-start"); t.screenshot(path="/tmp/x.png") if False else None
+    binnen(t); n0 = t.locator(".card").count(); ok(f"kaarten zichtbaar ({n0})", n0 > 15); zicht = t.locator(".card:visible").count(); ok(f"alleen de beste staan open ({zicht})", 0 < zicht < n0 and t.locator(".rest summary").inner_text().startswith(f"Nog {n0 - zicht} ")); breedte(t, "tel lijst"); schiet(t, "tel-start"); t.screenshot(path="/tmp/x.png") if False else None
     ok("html uit bronnen wordt niet uitgevoerd", t.locator("#src b").count() == 0)
     ok("geen bewaarknop bij MIVD of AIVD", t.evaluate("[...document.querySelectorAll('.card')].filter(c=>/^(MIVD|AIVD)$/.test(c.querySelector('small').textContent)).every(c=>!c.querySelector('[data-a=save],[data-a=gone]'))"))
     gewoon = t.locator(".card:has([data-a=save])"); id1 = gewoon.nth(0).get_attribute("data-id"); gewoon.nth(0).locator("[data-a=save]").click()
-    id2 = gewoon.nth(1).get_attribute("data-id"); gewoon.nth(1).locator("[data-a=gone]").click(); t.wait_for_selector("#toast:not([hidden])"); breedte(t, "tel melding"); schiet(t, "tel-weg"); ok("weggeklikt", t.locator(".card").count() == n0 - 1)
+    id2 = gewoon.nth(1).get_attribute("data-id"); gewoon.nth(1).locator(".open").click(); t.click("#dlg [data-a=gone]"); t.wait_for_selector("#toast:not([hidden])"); breedte(t, "tel melding"); schiet(t, "tel-weg"); ok("weggeklikt", t.locator(".card").count() == n0 - 1)
     t.click("#toast [data-w3=onderwerp]"); t.wait_for_timeout(3600); ok("naar GitHub gestuurd", GH["put"] >= 1); d = ontsleutel(); ok("versleuteld en compleet", d["m"][id1]["s"] == 1 and d["m"][id2]["g"] == 1 and d["m"][id2]["w"] == ["onderwerp"])
     ok("niets leesbaar opgeslagen", b"onderwerp" not in base64.b64decode(GH["body"]))
     t.locator(f".card[data-id='{id1}'] .open").click(); t.wait_for_selector("#dlg[open]"); t.fill("#note", "Bellen met Jan"); t.locator("#note").blur(); breedte(t, "tel detail"); schiet(t, "tel-detail"); t.click("#dlg [data-close]")
-    for h in ("bewaard", "week", "vooruitblik", "events", "meer"):
+    for h in ("bewaard", "week", "vooruitblik", "events", "open", "meer"):
         t.goto(URL + "#" + h); t.wait_for_timeout(250); breedte(t, "tel " + h); schiet(t, "tel-" + h, full_page=True)
     t.wait_for_timeout(3000)  # de telefoon stuurt wijzigingen na 2,5 seconde door
     ok("ingelogd gebleven", t.locator("#app").is_visible())
@@ -79,11 +79,14 @@ with sync_playwright() as pw:
         l.locator(".oord").nth(i).locator("[data-r='-1']").click(); l.locator(".oord").nth(i).locator("[data-w2=zwaar]").click()
     ok("voorstel na drie keer te zwaar", l.locator("text=Laat haalbare ervaring zwaarder wegen").count() == 1); schiet(l, "lap-voorstel", full_page=True)
     l.locator("[data-ja]").first.click(); l.wait_for_timeout(200); ok("wijziging in logboek", l.locator(".log [data-terug]").count() == 1)
-    l.locator("[data-terug]").first.click(); l.wait_for_timeout(150); ok("teruggedraaid", l.locator(".log .terug").count() == 1)
+    l.click("[data-k=log] > summary"); l.locator("[data-terug]").first.click(); l.wait_for_timeout(150); ok("teruggedraaid", l.locator(".log .terug").count() == 1)
     GH["conflict"] = 1; l.click("#rond"); l.wait_for_timeout(4200); ok("conflict opgelost", l.locator("#b-sync.mis").count() == 0 and len(ontsleutel()["wk"]) == 1); ok("stip weg na afronden", l.locator("#nav em").count() == 0)
-    l.click("#b-cfg"); l.wait_for_selector("#cfg[open]"); schiet(l, "lap-aanpassen"); v0 = l.evaluate("[...document.querySelectorAll('#blips button')].map(b=>b.getAttribute('aria-label')).join()")
+    l.goto(URL); l.wait_for_timeout(200); l.click("#b-f"); l.wait_for_timeout(400); schiet(l, "lap-filter"); aantal = l.evaluate("[...document.querySelectorAll('#filters .ck span')].map(x=>+x.textContent)"); tot = l.locator(".card").count(); ok("geen filter dat voor alles geldt", aantal and all(0 < x < tot for x in aantal))
+    l.locator("[data-f=ty]").first.click(); l.click("#klaar"); ok("filter werkt en is te zien", l.locator(".card").count() == aantal[0] and l.locator("#actief .pill").count() == 1 and l.locator("#filters").is_hidden()); l.click("#actief .pill"); ok("filter weg met één klik", l.locator(".card").count() == tot)
+    l.click("#b-f"); l.keyboard.press("Escape"); ok("filter dicht met Escape", l.locator("#filters").is_hidden())
+    l.click("#b-cfg"); l.wait_for_selector("#cfg[open]"); ok("instellingen beginnen dicht", l.locator("#cfg input:visible").count() == 0); schiet(l, "lap-aanpassen"); v0 = l.evaluate("[...document.querySelectorAll('#blips button')].map(b=>b.getAttribute('aria-label')).join()")
     l.evaluate("(()=>{const s=document.querySelector('[data-s=\"th.programma\"]');s.value=0;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))})()"); ok("schuif verandert de radar", v0 != l.evaluate("[...document.querySelectorAll('#blips button')].map(b=>b.getAttribute('aria-label')).join()"))
-    l.click("#cfg [data-close]"); l.goto(URL + "#meer"); l.wait_for_timeout(200); schiet(l, "lap-meer", full_page=True); l.locator("[data-erbij]").first.click(); l.click("#zoeknu"); l.wait_for_timeout(300); ok("zoek nu start", "zoekt" in l.inner_text("#toast"))
+    l.click("#cfg [data-close]"); l.goto(URL + "#meer"); l.wait_for_timeout(200); schiet(l, "lap-meer", full_page=True); l.click("[data-k=out] > summary"); l.locator("[data-erbij]").first.click(); l.click("#zoeknu"); l.wait_for_timeout(300); ok("zoek nu start", "zoekt" in l.inner_text("#toast"))
     l.goto(URL + "#vooruitblik"); l.wait_for_timeout(200); schiet(l, "lap-vooruitblik", full_page=True)
     dc, dd = nieuw("donker", 1280, 820, "dark"); binnen(dd); schiet(dd, "lap-donker"); tc2, t2 = nieuw("tel donker", 375, 780, "dark", True); binnen(t2); schiet(t2, "tel-donker"); t2.click("#b-f"); t2.wait_for_timeout(300); schiet(t2, "tel-filter"); breedte(t2, "tel filter")
     tb, tt = nieuw("tablet", 820, 1100, tel=True); binnen(tt); breedte(tt, "tablet"); schiet(tt, "tablet")

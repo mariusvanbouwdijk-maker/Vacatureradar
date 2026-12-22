@@ -27,7 +27,7 @@ const lees = k => bak('readonly', s => s.get(k)), schrijf = (k, v) => bak('readw
 /* ---------- toestand ---------- */
 let X = null, key = null, zout = '', rondes = 6e5, V = [], sinds = 0;
 let mijn = { v: 1, m: {}, set: {}, log: [], wk: {} };
-let tab = 'vacatures', q = '', nu = null, laatste = null, F = {}, sort = 'nw', oudPak = null, keuze = null, OV = null, klaarVoor = null;
+let tab = 'vacatures', q = '', nu = null, laatste = null, F = {}, sort = 'n', oudPak = null, keuze = null, OV = null, klaarVoor = null;
 const SU = 'Start-up of scale-up', GR = 'Groot defensiebedrijf', KI = 'Kennisinstituut', VI = 'Bedrijf buiten defensie', OVH = 'Overheid', ID = 'Inlichtingendienst', LO = 'Regionale overheid', DF = 'Ministerie van Defensie', CY = 'Cyberbedrijf';
 const SOORT = { [SU]: 0, [GR]: 1, [KI]: 1, [VI]: 1, [CY]: 1, [DF]: 2, [OVH]: 2, [LO]: 2, [ID]: 3 };
 const TYW = { [SU]: 1, [GR]: .95, [KI]: .75, [VI]: .5, [CY]: .5, [DF]: .75, [ID]: .75 };
@@ -155,8 +155,8 @@ function score(v, uitleg) {
   if (v.r === 'ams') a.push('In of bij Amsterdam'); else if (v.r === 'pref') a.push('In de Randstad'); else b.push(brits(v) ? 'Verhuizen naar het Verenigd Koninkrijk, met werkvisum' : v.r === 'eu' ? 'Buiten Nederland, dus verhuizen' : 'Buiten de Randstad');
   if (e[1]) (v.exp === 'laag' ? a : b).push(e[1]); if (v.lane === 'mens') a.push('Veel contact en projecten');
   if (v.c === 1) a.push(/uitzicht/i.test(v.ct) ? 'Uitzicht op vast' : 'Direct vast'); if (v.c === 0) b.push('Tijdelijk, zonder uitzicht op vast');
-  if (v.tech) b.push('Vraagt een technisch diploma'); if (!v.sal) b.push('Salaris onbekend');
-  if (v.st[1] === 1) a.push('Startdatum past'); if (v.st[1] === -1) b.push('Begint te vroeg voor jou'); if (v.begin === 'Niet genoemd') b.push('Startdatum niet genoemd, vraag of later kan');
+  if (v.tech) b.push('Vraagt een technisch diploma');
+  if (v.st[1] === 1) a.push('Startdatum past'); if (v.st[1] === -1) b.push('Begint te vroeg voor jou');
   return [a, b];
 }
 const zwaarOk = v => !['boven', 'ruim'].includes(v.exp) || G('zwaar') === 'alles' || (G('zwaar') === 'privaat' && [SU, GR].includes(v.ty));
@@ -166,7 +166,10 @@ let EU = null;
 const besteEu = () => EU || (EU = new Set(V.filter(v => v.r === 'eu' && gewoon(v) && !M(v.id).g && !(v.dl && dagen(v.dl) < 0)).map(v => [score(v), v.id]).filter(x => x[0] >= G('eu')).sort((x, y) => y[0] - x[0]).slice(0, +G('eumax')).map(x => x[1])));
 const mee = v => gewoon(v) && (v.r !== 'eu' || besteEu().has(v.id));
 const levend = v => mee(v) && !M(v.id).g && !(v.dl && dagen(v.dl) < 0), basis = () => V.filter(levend);
-const FG = [['begin', 'Start', ['Past in je periode', 'Begint te vroeg', 'Begint later', 'Niet genoemd']], ['ty', 'Werkgever', [SU, GR, KI, DF, ID, VI, CY]], ['soort', 'Soort baan', ['Traineeship', 'Baan bij een bedrijf', 'Baan bij de overheid']], ['werk', 'Soort werk', ['Met mensen', 'Analyse']], ['kans', 'Haalbaarheid', ['Haalbaar', 'Net boven mijn niveau']], ['land', 'Plaats', ['Nederland', 'Rest van Europa']], ['thn', 'Onderwerp', null]];
+const FG = [['ty', 'Werkgever', [SU, GR, KI, DF, ID, VI, CY]], ['thn', 'Onderwerp', null], ['begin', 'Start', ['Past in je periode', 'Begint te vroeg', 'Begint later', 'Niet genoemd']], ['soort', 'Soort', ['Traineeship']]];
+const GOED = 70; /* vanaf deze score staat een vacature bovenaan */
+/* zet nieuwe inhoud neer en houdt open wat open stond */
+function vouw(el, html) { const o = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.k)); el.innerHTML = html; for (const d of el.querySelectorAll('details')) if (o.has(d.dataset.k)) d.open = true }
 const bewaarde = () => Object.entries(mijn.m).filter(([, x]) => x.s && !x.g).map(([id, x]) => V.find(v => v.id === id) || { id, ...x.i, s: 'Deze vacature staat niet meer online. Je notities blijven hier staan.', weg: 1, q: [], thn: TN(x.i.th), st: ['', 0], begin: '', c: null, ct: '', sal: '', h: '', dl: '', post: '', eerst: '' });
 function lijstNu() {
   const a = tab === 'bewaard' ? bewaarde() : basis().filter(v => (!F.nieuw || isNieuw(v)) && FG.every(([k]) => !(F[k] || []).length || F[k].includes(v[k])) && (!q || (v.t + ' ' + v.o + ' ' + v.p + ' ' + v.thn).toLowerCase().includes(q)));
@@ -174,60 +177,64 @@ function lijstNu() {
 }
 /* ---------- tekenen ---------- */
 const IC = { save: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>', x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' };
-const sluit = v => { if (v.weg) return '<span class="soon">Gesloten</span>'; if (!v.dl) return '<span>Geen sluitdatum</span>'; const d = dagen(v.dl); return `<span class="${d <= 7 ? 'soon' : ''}">Sluit ${nl(v.dl)}, ${d < 0 ? 'gesloten' : d === 0 ? 'vandaag' : d === 1 ? 'nog 1 dag' : 'nog ' + d + ' dagen'}</span>` };
-const begint = v => v.start ? `<span class="start${v.st[1] === 1 ? ' goed' : ''}">Start ${esc(v.start)}${v.st[1] === -1 ? ', te vroeg' : ''}</span>` : '<span>Start niet genoemd</span>';
-const label = v => { const k = KLEUR[v.th] || KLEUR.security; return `<span class="tag" style="--b:${k[0]};--t:${k[1]}">${esc(v.thn)}</span>` };
+const sluit = v => { const d = dagen(v.dl); return `<span class="${d <= 7 ? 'soon' : ''}">Sluit ${d < 0 ? 'niet meer' : d === 0 ? 'vandaag' : d === 1 ? 'morgen' : nl(v.dl)}</span>` };
+const label = v => { const k = KLEUR[v.th] || KLEUR.security; return `<i style="--t:${k[1]}"></i>${esc(v.thn)}` };
 const ring = n => `<span class="ring" style="--n:${n}" title="Score">${n}</span>`;
-const kaart = v => `<article class="card" data-id="${v.id}" style="view-transition-name:c-${v.id}"><div class="ct">${label(v)}${v.tr ? '<span class="tag new">Traineeship</span>' : ''}${v.afd ? `<span class="tag new">${esc(v.afd)}</span>` : ''}${v.kam ? '<span class="tag warn">Kamerbrieven</span>' : ''}${!v.weg && isNieuw(v) ? '<span class="tag new">Nieuw</span>' : ''}${ring(v.n)}</div>
-<div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}</small><button type="button" class="open">${esc(v.t)}</button></div></div><p>${esc(v.s)}</p>
-<div class="kv"><b>${esc(v.p)}</b><span>${esc(v.sal || 'Salaris onbekend')}${v.sch ? ', schaal ' + v.sch : ''}</span>${sluit(v)}${begint(v)}</div>
-<div class="act"><button type="button" class="pill go" data-a="open">Bekijk</button>${stil(v) ? '' : `<button type="button" class="pill r" data-a="save" aria-pressed="${!!M(v.id).s}" aria-label="Bewaar ${esc(v.t)}">${IC.save}</button><button type="button" class="pill r" data-a="gone" aria-label="Klik ${esc(v.t)} weg">${IC.x}</button>`}</div></article>`;
+const waar = v => v.p && v.p !== 'Niet genoemd' && v.p !== v.o ? ', ' + esc(v.p) : '';
+const kaart = v => `<article class="card" data-id="${v.id}" style="view-transition-name:c-${v.id}"><span class="lg" aria-hidden="true">${esc(v.m)}</span>
+<div class="wat"><button type="button" class="open">${esc(v.t)}</button><small>${esc(v.o)}${waar(v)}</small>
+<p>${[v.weg && '<span class="soon">Gesloten</span>', !v.weg && isNieuw(v) && '<span class="tag new">Nieuw</span>', v.tr && '<b>Traineeship</b>', v.afd && `<b>${esc(v.afd)}</b>`, `<span class="th">${label(v)}</span>`, v.sal && `<span>${esc(v.sal)}</span>`, v.dl && !v.weg && sluit(v), v.start && `<span class="start${v.st[1] === 1 ? ' goed' : ''}">Start ${esc(v.start)}</span>`, v.kam && '<span class="let">Kamerbrieven</span>'].filter(Boolean).join('')}</p></div>
+${ring(v.n)}<div class="act">${stil(v) ? '' : `<button type="button" data-a="save" aria-pressed="${!!M(v.id).s}" aria-label="Bewaar ${esc(v.t)}" title="Bewaar">${IC.save}</button><button type="button" class="x" data-a="gone" aria-label="${esc(v.t)} past niet" title="Past niet">${IC.x}</button>`}</div></article>`;
 function radar() {
-  const a = basis(), rk = [...a].sort((x, y) => y.n - x.n), P = {}, toon = [];
+  const a = basis(), rk = [...a].sort((x, y) => y.n - x.n).slice(0, 14), P = {}, toon = [];
   for (let k = 0; k < 4; k++) { const g = rk.filter(v => SOORT[v.ty] === k).slice(0, 8), h = Math.ceil(g.length / 2); g.forEach((v, j) => { const i = j % 2 ? h + (j - 1) / 2 : j / 2; P[v.id] = { k, d: k * 90 + 8 + (i + .5) / g.length * 74, v }; toon.push(v) }) }
   toon.sort((x, y) => y.n - x.n).forEach((v, i) => { P[v.id].R = 12 + i / Math.max(1, toon.length - 1) * 32 });
   const xy = o => [50 + o.R * Math.cos((o.d - 90) * Math.PI / 180), 50 + o.R * Math.sin((o.d - 90) * Math.PI / 180)], ps = Object.values(P);
-  for (let n = 0; n < 120; n++) for (const o of ps) for (const m of ps) { if (o === m) continue; const [x, y] = xy(o), [u, w] = xy(m); if (Math.hypot(x - u, y - w) < 9) { const f = o.d < m.d ? -1 : 1; o.d = Math.max(o.k * 90 + 5, Math.min(o.k * 90 + 85, o.d + f)); o.R = Math.max(11, Math.min(45, o.R + (o.R < m.R ? -.15 : .15))) } }
+  for (let n = 0; n < 120; n++) for (const o of ps) for (const m of ps) { if (o === m) continue; const [x, y] = xy(o), [u, w] = xy(m); if (Math.hypot(x - u, y - w) < 11) { const f = o.d < m.d ? -1 : 1; o.d = Math.max(o.k * 90 + 5, Math.min(o.k * 90 + 85, o.d + f)); o.R = Math.max(11, Math.min(45, o.R + (o.R < m.R ? -.15 : .15))) } }
   const heb = Object.fromEntries([...$('blips').children].map(b => [b.dataset.b, b])); for (const k in heb) if (!P[k]) heb[k].remove();
   for (const { v, d } of ps) {
     const [x, y] = xy(P[v.id]); let b = heb[v.id]; if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.b = v.id; b.innerHTML = '<i></i><span></span>'; $('blips').append(b) }
     b.className = 'bl' + (v.n >= 74 ? ' hi' : '') + (v === toon[0] ? ' lab' : ''); b.setAttribute('aria-label', v.o + ', ' + v.t + ', score ' + v.n); b.lastChild.textContent = v.o + ' ' + v.n; b.style.left = x + '%'; b.style.top = y + '%'; b.firstChild.style.setProperty('--d', (d / 360 * 8 - 8).toFixed(2) + 's');
   }
   const n = a.filter(isNieuw).length, t = new Date(X.tijd), d = Math.round((vandaag() - new Date(t).setHours(0, 0, 0, 0)) / 864e5), w = d <= 0 ? 'vandaag' : d === 1 ? 'gisteren' : 'op ' + nl(X.tijd);
-  $('h1').textContent = mv(a.length, 'vacature', 'vacatures') + ' in defensie en veiligheid';
-  $('stand').textContent = `Bijgewerkt ${w} om ${t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}. ${n ? n + ' nieuw ' + (sinds ? 'sinds je vorige bezoek.' : 'deze week.') : 'Niets nieuws sinds je vorige bezoek.'}`;
+  const top = a.filter(v => v.n >= GOED).length; $('h1').textContent = top ? mv(top, 'vacature past', 'vacatures passen') + ' goed bij je' : mv(a.length, 'vacature', 'vacatures') + ' op je radar';
+  $('stand').textContent = `${top ? a.length + ' op je radar, ' : ''}${n ? n + ' nieuw ' + (sinds ? 'sinds je vorige bezoek' : 'deze week') : 'niets nieuws sinds je vorige bezoek'}. Bijgewerkt ${w} om ${t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.`;
 }
 function filters() {
-  const n = FG.reduce((s, [k]) => s + (F[k] || []).length, 0), a = basis(), c = (k, x) => a.filter(v => v[k] === x).length;
-  $('filters').innerHTML = '<div class="fh"><h3>Filters</h3>' + (n ? `<button type="button" class="pill" id="wis">Wis ${n}</button>` : '') + '</div>' + FG.map(([k, t, o]) => { const r = (o || Object.values(X.onderwerpen).map(x => x[0])).map(x => { const m = c(k, x), on = (F[k] || []).includes(x); return m || on ? `<label class="ck"><input type="checkbox" data-f="${k}" value="${esc(x)}"${on ? ' checked' : ''}>${esc(x)}<span>${m}</span></label>` : '' }).join(''); return r ? `<fieldset><legend>${t}</legend>${r}</fieldset>` : '' }).join('') + `<button type="button" class="pill p done" id="klaar">Toon ${lijstNu().length} vacatures</button>`;
-  $('b-f').textContent = n ? 'Filter ' + n : 'Filter';
-  const nw = a.filter(isNieuw).length;
-  $('chips').innerHTML = [['', 'Alles', a.length], ...(nw ? [['nieuw', 'Nieuw', nw]] : []), [SU, 'Start-ups en scale-ups'], [GR, 'Grote bedrijven'], [DF, 'Defensie'], [ID, 'Inlichtingendienst'], [KI, 'Kennisinstituten'], [VI, 'Buiten defensie'], [CY, 'Cyberbedrijven']].filter(([v, , x]) => x !== undefined || c('ty', v)).map(([v, t, x]) => `<button type="button" class="pill" data-c="${v}" aria-pressed="${v === 'nieuw' ? !!F.nieuw : v ? (F.ty || []).includes(v) : !(F.ty || []).length && !F.nieuw}">${t}<small>${x ?? c('ty', v)}</small></button>`).join('');
+  const a = basis(), c = (k, x) => a.filter(v => v[k] === x).length, aan = FG.flatMap(([k]) => (F[k] || []).map(x => [k, x])), nw = a.filter(isNieuw).length;
+  /* een keuze die voor alles of voor niets geldt, helpt niet en blijft dus weg */
+  const groep = ([k, t, o]) => { const r = (o || Object.values(X.onderwerpen).map(x => x[0])).map(x => { const m = c(k, x), on = (F[k] || []).includes(x); return on || (m && m < a.length) ? `<label class="ck"><input type="checkbox" data-f="${k}" value="${esc(x)}"${on ? ' checked' : ''}>${esc(x)}<span>${m}</span></label>` : '' }).join(''); return r ? `<fieldset><legend>${t}</legend>${r}</fieldset>` : '' };
+  $('filters').innerHTML = `<div class="fh"><label for="sort">Sorteer</label><select id="sort">${[['n', 'Beste match'], ['post', 'Nieuwste eerst'], ['dl', 'Sluit het eerst']].map(([v, t]) => `<option value="${v}"${sort === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div><div class="fg">${FG.map(groep).join('')}</div><div class="fv">${aan.length ? '<button type="button" class="pill" id="wis">Wis filters</button>' : ''}<button type="button" class="pill p" id="klaar">Toon ${mv(lijstNu().length, 'vacature', 'vacatures')}</button></div>`;
+  $('b-f').textContent = aan.length ? 'Filter ' + aan.length : 'Filter'; $('b-nieuw').hidden = !nw && !F.nieuw; $('b-nieuw').innerHTML = `Nieuw <small>${nw}</small>`; $('b-nieuw').setAttribute('aria-pressed', !!F.nieuw);
+  $('actief').innerHTML = tab === 'vacatures' ? aan.map(([k, x]) => `<button type="button" class="pill" data-weg="${esc(JSON.stringify([k, x]))}" aria-label="Haal filter ${esc(x)} weg">${esc(x)}${IC.x}</button>`).join('') : '';
 }
+function filterOpen(o) { document.body.classList.toggle('f', o); $('b-f').setAttribute('aria-expanded', o); if (!o) return; const y = $('b-f').getBoundingClientRect().top; if (!smal2.matches && y > 90) scrollBy({ top: y - 84, behavior: rust.matches ? 'auto' : 'smooth' }); $('filters').focus({ preventScroll: true }) }
 function lijst() {
-  const a = lijstNu(), sv = tab === 'bewaard'; $('chips').hidden = $('filters').hidden = sv; document.querySelector('.bar').hidden = sv; document.querySelector('.cols').style.display = sv ? 'block' : '';
-  $('cnt').textContent = sv ? (a.length ? a.length + ' bewaard' : 'Bewaard') : mv(a.length, 'vacature', 'vacatures'); $('sort').value = sort; document.body.classList.toggle('rows', G('view') === 'lijst');
-  const past = V.some(v => v.st[1] === 1), eerst = X.vooruit.straks.find(x => x.vanaf && dagen(x.vanaf) > 0), j = X.std.start[0].split('-');
-  $('tip').hidden = sv || past; $('tip').innerHTML = `<b>Nog niets met een start vanaf ${MNL[j[1] - 1]} ${j[0]}.</b> Wat nu open staat, begint waarschijnlijk eerder.${eerst ? ` Het eerste traineeship op je lijst opent ${esc(eerst.wanneer.toLowerCase())}, zie <a href="#vooruitblik">Vooruitblik</a>.` : ''}`;
-  $('list').innerHTML = a.map(kaart).join('') || `<p class="tip leeg">${sv ? '<b>Nog niets bewaard.</b> Tik bij een vacature op het lintje, dan staat hij hier.' : '<b>Niets gevonden.</b> Wis een filter of zoek op een ander woord.'}</p>`;
+  const a = lijstNu(), sv = tab === 'bewaard', top = a.filter(v => v.n >= GOED), rest = a.filter(v => v.n < GOED), deel = !sv && !q && sort === 'n' && top.length > 2 && rest.length > 0; document.querySelector('.bar').hidden = sv; if (sv) $('actief').innerHTML = '';
+  $('cnt').textContent = sv ? (a.length ? a.length + ' bewaard' : 'Bewaard') : deel ? 'Past het best' : mv(a.length, 'vacature', 'vacatures');
+  const past = V.some(v => v.st[1] === 1), j = X.std.start[0].split('-');
+  $('tip').hidden = sv || past; $('tip').innerHTML = `Nog niets met een start vanaf ${MNL[j[1] - 1]} ${j[0]}. Zie <a href="#vooruitblik">Vooruitblik</a>.`;
+  vouw($('list'), deel ? `<div class="lijst">${top.map(kaart).join('')}</div><details class="rest" data-k="rest"><summary>Nog ${rest.length} die minder goed ${rest.length === 1 ? 'past' : 'passen'}</summary><div class="lijst">${rest.map(kaart).join('')}</div></details>`
+    : a.length ? `<div class="lijst">${a.map(kaart).join('')}</div>` : `<p class="leeg">${sv ? '<b>Nog niets bewaard.</b> Tik bij een vacature op het lintje, dan staat hij hier.' : '<b>Niets gevonden.</b> Haal een filter weg of zoek op een ander woord.'}</p>`);
 }
-const NAV = [['vacatures', 'Vacatures'], ['bewaard', 'Bewaard'], ['week', 'Week'], ['vooruitblik', 'Vooruitblik'], ['events', 'Events', 'breed'], ['meer', 'Meer']];
-const smal = matchMedia('(max-width:899px)');
-function nav() { $('nav').innerHTML = NAV.map(([h, t, k]) => `<a href="#${h}" class="${k || ''}"${h === tab || (h === 'vooruitblik' && tab === 'events' && smal.matches) ? ' aria-current="page"' : ''}>${t}${h === 'week' && !mijn.wk[week()] ? '<em>nieuw</em>' : ''}</a>`).join('') }
+const NAV = [['vacatures', 'Vacatures'], ['bewaard', 'Bewaard'], ['week', 'Weekcheck'], ['vooruitblik', 'Vooruitblik']], VB = ['vooruitblik', 'events', 'open'], PAG = [...NAV.map(x => x[0]), 'events', 'open', 'meer'];
+const smal = matchMedia('(max-width:899px)'), smal2 = matchMedia('(max-width:699px)');
+function nav() { $('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}"${h === tab || (h === 'vooruitblik' && VB.includes(tab)) ? ' aria-current="page"' : ''}>${t}${h === 'week' && !mijn.wk[week()] ? '<em>nieuw</em>' : ''}</a>`).join('') }
 function meldingen() {
   const k = X.bronnen.filter(b => !b.ok && !(Date.now() - Date.parse(b.goed_op) < 30 * 36e5)), u = (Date.now() - Date.parse(X.tijd)) / 36e5, r = [];
-  if (u > 30) r.push(['', `De radar heeft sinds ${nl(X.tijd)} niet gezocht. Open Meer en klik op Zoek nu opnieuw.`, '#meer', 'Naar Meer']);
+  if (u > 30) r.push(['', `De radar heeft sinds ${nl(X.tijd)} niet gezocht. Start zelf een nieuwe ronde.`, '#meer', 'Ga ernaartoe']);
   if (k.length) r.push(['', `${mv(k.length, 'bron werkt', 'bronnen werken')} niet, dus je mist daar mogelijk vacatures.`, '#meer', 'Bekijk welke']);
   for (const x of X.vooruit.straks) if (x.gewijzigd && dagen(x.gewijzigd) >= -14) r.push(['warn2', `Pagina aangepast op ${nl(x.gewijzigd)}: ${x.titel}.`, x.url, 'Bekijk']);
   for (const x of X.vooruit.straks) if (isOpen(x)) r.push(['warn2', `Nu open: ${x.titel}${x.tot ? ', tot ' + nl(x.tot) : ''}.`, '#vooruitblik', 'Bekijk']);
   if (oudPak) r.push(['warn2', 'Je bewaarde vacatures horen nog bij je vorige wachtwoord.', '#oud', 'Haal ze over']);
-  if (sync === 'mis') r.push(['warn2', $('b-sync').title + '.', '#meer', 'Naar Meer']);
+  if (sync === 'mis') r.push(['warn2', $('b-sync').title + '.', '#meer', 'Bekijk']);
   $('warns').innerHTML = r.map(([c, t, h, l]) => `<p id="warn" class="${c}">${esc(t)} <a href="${h}">${l}</a></p>`).join('');
 }
 const isOpen = x => x.open || !!(x.vanaf && x.tot && dagen(x.vanaf) <= 0 && dagen(x.tot) >= 0);
 const li = (a, b, c = '') => `<li><span style="color:var(--ink)">${esc(a)}</span><span class="${c}">${esc(b)}</span></li>`;
 const kaartEv = (d, y, t, p, k, u, x = '') => `<li><p class="d">${esc(d)}<small>${esc(y)}</small></p><h3>${esc(t)}</h3>${x}<p>${esc(p)}</p><p class="k">${esc(k)}</p><a class="pill" href="${link(u)}" target="_blank" rel="noopener">Open pagina</a></li>`;
 function straks() {
+  $('opn').innerHTML = X.vooruit.open_sollicitatie.map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.titel)}</a><span>${esc(x.tekst)}</span></li>`).join('');
   $('soon').innerHTML = X.vooruit.straks.map(x => { const d = x.vanaf ? dagen(x.vanaf) : 999; return kaartEv(x.wanneer, x.jaar, x.titel, x.tekst, x.let_op + (x.regel ? ` Op de pagina staat nu: ${x.regel}` : ''), x.url, isOpen(x) ? '<p><span class="tag new">Nu open</span></p>' : d > 0 && d <= 21 ? `<p><span class="tag new">Nog ${mv(d, 'dag', 'dagen')}</span></p>` : '') }).join('');
   const rij = l => (l || []).map(x => `<li><a href="${link(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>${x.eerst && dagen(x.eerst) >= -14 ? '<span class="tag new" style="color:var(--on)">Nieuw</span>' : ''}</li>`).join('') || '<li>Nu niets op de lijst.</li>';
   $('functies').innerHTML = rij(X.vooruit.functies); $('events2').innerHTML = rij(X.vooruit.meer_events);
@@ -238,22 +245,22 @@ const staven = (el, o) => { const m = Math.max(1, ...o.map(x => x[1])); $(el).in
 function meer() {
   const a = basis(); staven('b-org', Object.keys(SOORT).map(k => [k, a.filter(v => v.ty === k).length]).filter(x => x[1]));
   const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); staven('b-week', [0, 1, 2, 3, 4, 5].map(i => { const b = new Date(m); b.setDate(m.getDate() + i * 7); const e = new Date(b); e.setDate(b.getDate() + 6); return [`${b.getDate()} ${MND[b.getMonth()]} tot ${e.getDate()} ${MND[e.getMonth()]}`, a.filter(v => v.dl && D(v.dl) >= b && D(v.dl) <= e).length] }));
-  $('opn').innerHTML = X.vooruit.open_sollicitatie.map(x => `<li><a href="${link(x.url)}" target="_blank" rel="noopener">${esc(x.titel)}</a><span>${esc(x.tekst)}</span></li>`).join('');
   const g = Object.entries(mijn.m).filter(([, x]) => x.g).sort((x, y) => y[1].t - x[1].t); $('arch').innerHTML = g.map(([id, x]) => `<li>${esc(x.i.t)}, ${esc(x.i.o)}<button type="button" class="pill" data-back="${id}">Zet terug</button></li>`).join('') + X.arch.filter(v => !M(v.id).g).slice(-40).reverse().map(v => li(v.t + ', ' + v.o, 'Gesloten ' + nl(v.dicht))).join('') || li('Nog leeg', '');
-  $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
+  $('src-n').textContent = X.bronnen.length; $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
   $('src').innerHTML = [...X.bronnen].sort((x, y) => x.ok - y.ok).map(b => b.ok ? li(b.naam, b.volgt ? `${b.volgt} bedrijven gevolgd, ${mv(b.gelezen, 'vacature', 'vacatures')} in Nederland` : b.gelezen + ' gelezen, ' + b.past + ' op je radar') : li(b.naam, b.melding, 'bad')).join('') + X.zelf.map(([n, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a><span>Kijk zelf, de site laat de radar niet toe</span></li>`).join('');
   $('out').innerHTML = X.bijna.slice(0, 40).map(([t, o, r, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(o)}. ${esc(r)}</span><button type="button" class="pill" data-erbij="${esc(t)}">Erbij</button></li>`).join('') || li('Nog leeg', '');
   $('zoeknu').hidden = !X.token;
 }
 function detail(id) {
   const v = V.find(x => x.id === id) || bewaarde().find(x => x.id === id); if (!v) return; nu = id; const [a, b] = v.weg ? [[], []] : score(v, 1), m = M(id);
+  const er = x => x && x !== 'Niet genoemd' ? x : '', feit = [['Plaats', er(v.p)], ['Sluit', v.dl && nl(v.dl) + ' (' + mv(dagen(v.dl), 'dag', 'dagen') + ')'], ['Salaris', v.sal && v.sal + (v.sch ? ', schaal ' + v.sch : '')], ['Uren', er(v.h)], ['Contract', er(v.ct)], ['Start', er(v.start)], ['Geplaatst', v.post && nl(v.post)]], mist = feit.filter(x => !x[1] && x[0] !== 'Geplaatst').map(x => ({ Sluit: 'sluitdatum', Start: 'startdatum' })[x[0]] || kl(x[0]));
   $('dlg').innerHTML = `<div class="dt"><button type="button" class="pill x" data-close>Sluit</button><div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}</small><h2>${esc(v.t)}</h2></div>${ring(v.n)}</div>
- <div class="btns"><a class="pill p" href="${link(v.u)}" target="_blank" rel="noopener">Open vacature</a>${stil(v) ? '' : `<button type="button" class="pill" data-a="save" aria-pressed="${!!m.s}">${m.s ? 'Bewaard' : 'Bewaar'}</button><button type="button" class="pill" data-a="gone">Klik weg</button>`}</div>
+ <div class="btns"><a class="pill p" href="${link(v.u)}" target="_blank" rel="noopener">Open vacature</a>${stil(v) ? '' : `<button type="button" class="pill" data-a="save" aria-pressed="${!!m.s}">${m.s ? 'Bewaard' : 'Bewaar'}</button><button type="button" class="pill" data-a="gone">Past niet</button>`}</div>
  <p>${esc(v.s)}</p>
- ${v.weg ? '' : `<dl class="facts">${[['Plaats', v.p], ['Sluit', v.dl ? nl(v.dl) + ' (' + mv(dagen(v.dl), 'dag', 'dagen') + ')' : 'Geen datum'], ['Salaris', (v.sal || 'Onbekend') + (v.sch ? ', schaal ' + v.sch : '')], ['Uren', v.h || 'Niet genoemd'], ['Contract', v.ct || 'Niet genoemd'], ['Start', v.start || 'Niet genoemd'], ['Haalbaarheid', v.kans], ['Geplaatst', v.post ? nl(v.post) : 'Niet genoemd']].map(([x, y]) => `<div><dt>${x}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>
+ ${v.weg ? '' : `<div><dl class="facts">${feit.filter(x => x[1]).map(([x, y]) => `<div><dt>${x}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>${mist.length ? `<p class="hint" style="margin-top:8px">Niet genoemd: ${mist.join(', ')}.</p>` : ''}</div>
  <div><h3>Waarom ${v.n} punten</h3><ul class="pm">${a.map(x => `<li>${esc(x)}</li>`).join('')}${b.map(x => `<li class="m">${esc(x)}</li>`).join('')}</ul></div>
  <div><h3>Wat ze vragen</h3><p style="margin-top:6px"><b>${esc(v.ex)}.</b></p>${v.q.length ? `<ul class="eis">${v.q.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>De eisen staan alleen op de pagina zelf.</p>'}</div>`}
- ${stil(v) ? '<div><h3>De radar onthoudt hier niets</h3><p>Bij de MIVD en AIVD slaat de radar geen klik, status of notitie op. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3>Past dit bij je?</h3><div class="btns" style="margin-top:8px">${oordeel(id)}</div>${redenen(id)}</div><div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
+ ${stil(v) ? '<div><h3>De radar onthoudt hier niets</h3><p>Bij de MIVD en AIVD slaat de radar geen klik, status of notitie op. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
   if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0 }
 }
 const oordeel = id => [[1, 'Past bij me'], [-1, 'Past niet']].map(([r, t]) => `<button type="button" class="pill" data-r="${r}" data-id="${id}" aria-pressed="${M(id).r === r}">${t}</button>`).join('');
@@ -287,16 +294,15 @@ function voorstellen() {
 function effect(v) { EU = null; const voor = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = { [v.k]: v.naar }; EU = null; const na = V.filter(x => !M(x.id).g).map(x => [score(x), mee(x)]); OV = null; EU = null; let op = 0, af = 0, weg = 0; voor.forEach((x, i) => { if (x[1] && !na[i][1]) weg++; else if (na[i][0] > x[0]) op++; else if (na[i][0] < x[0]) af++ }); return [op && mv(op, 'vacature stijgt', 'vacatures stijgen'), af && mv(af, 'vacature zakt', 'vacatures zakken'), weg && mv(weg, 'vacature verdwijnt', 'vacatures verdwijnen')].filter(Boolean).join(', ') || 'nu nog geen verschil, wel bij nieuwe vacatures' }
 function weekpagina() {
   const w = week(), af = mijn.wk[w], mm = maandag(), a = basis(), ids = kies(), vs = voorstellen(), lg = [...mijn.log].reverse().slice(0, 12), nr = +w.slice(6);
-  const st = [[a.filter(v => (v.post ? +D(v.post) : Date.parse(v.eerst)) >= mm).length, 'nieuw deze week'], [a.filter(v => v.dl && dagen(v.dl) <= 7).length, 'sluiten binnen een week'], [bewaarde().length, 'bewaard'], [X.arch.filter(v => +D(v.dicht) >= mm).length, 'gesloten deze week']];
-  $('p-week').innerHTML = `<div class="wk"><h2>Weekcheck, week ${nr}</h2><p style="color:var(--soft)">${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar, bijsturen kan altijd.' : 'Geef een paar oordelen, kijk welke bijsturing de radar voorstelt en rond af. De radar verandert niets zonder jouw akkoord.'}</p>
- <div class="stat">${st.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div>
- <div class="two"><section class="blok"><h3>1. Klopt dit?</h3><p>Drie die hoog scoren en twee uit het midden. Zo leert de radar het verschil.</p>${ids.map(id => V.find(v => v.id === id)).filter(Boolean).map(v => `<div class="oord"><div class="br"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div><small>${esc(v.o)}, ${esc(v.p)}</small><button type="button" class="open" data-open="${v.id}">${esc(v.t)}</button></div>${ring(v.n)}</div><div class="btns">${oordeel(v.id)}</div>${redenen(v.id)}</div>`).join('') || '<p>Er zijn nu geen vacatures om te beoordelen.</p>'}</section>
- <div class="wk"><section class="blok"><h3>2. Voorstellen</h3>${vs.length ? vs.map((v, i) => `<div class="voor"><b>${esc(v.titel)}</b><p>${esc(v.uitleg)} Effect: ${effect(v)}.</p><div class="btns"><button type="button" class="pill p" data-ja="${i}">Voer door</button><button type="button" class="pill" data-nee="${i}">Niet doen</button></div></div>`).join('') : '<p>Nog geen voorstellen. Vanaf twee oordelen in dezelfde richting komt de radar met iets.</p>'}</section>
- <section class="blok"><h3>3. Zelf bijsturen</h3><label class="sl">Extra zoekwoorden bij het Rijk<input class="txt" data-t="zoek" value="${esc(G('zoek'))}" placeholder="Bijvoorbeeld: ondermijning, vitale infrastructuur"></label><label class="sl">Titels die altijd door mogen<input class="txt" data-t="erbij" value="${esc(G('erbij'))}" placeholder="Bijvoorbeeld: mission operations"></label><p>Met komma's ertussen. ${X.token ? 'Dit werkt vanaf de volgende zoekronde.' : 'Dit werkt pas als de sleutel voor gelijk houden is ingesteld.'}</p><div class="btns"><button type="button" class="pill" id="b-cfg2">Alle knoppen en gewichten</button></div></section></div></div>
- ${X.zelf.length ? `<section class="blok"><h3>4. Even zelf kijken</h3><p>Deze sites laten geen automatisch zoeken toe. Eén keer per week langslopen is genoeg.</p><div class="red">${X.zelf.map(([n, u]) => `<a class="pill" href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></section>` : ''}
- <div class="btns"><button type="button" class="pill p" id="rond">${af ? 'Week is afgerond' : 'Rond deze week af'}</button><button type="button" class="pill" id="verslag">Kopieer verslag voor Claude</button></div>
- <p class="hint">Wil je iets wat de knoppen niet kunnen, plak dan het verslag in Claude en zeg wat er anders moet. Vacatures van de MIVD en AIVD staan er nooit in.</p>
- <section class="blok"><h3>Wat er veranderd is</h3><ul class="log">${lg.map(l => `<li class="${l.terug ? 'terug' : ''}">${esc(l.tekst)}<small>${new Date(l.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>${l.terug ? '' : `<button type="button" class="pill" data-terug="${l.t}">Draai terug</button>`}</li>`).join('') || '<li>Nog niets aangepast.</li>'}</ul></section></div>`;
+  const nw = a.filter(v => (v.post ? +D(v.post) : Date.parse(v.eerst)) >= mm).length, dl = a.filter(v => v.dl && dagen(v.dl) <= 7).length;
+  vouw($('p-week'), `<div><h2>Weekcheck, week ${nr}</h2><p>${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar.' : 'Vijf oordelen, dan ben je klaar. De radar verandert niets zonder jouw akkoord.'} Deze week ${nw === 1 ? 'kwam er 1 vacature' : 'kwamen er ' + nw + ' vacatures'} bij en ${dl === 1 ? 'sluit er 1' : 'sluiten er ' + dl}.</p></div>
+ <section><h3>Klopt dit?</h3>${ids.map(id => V.find(v => v.id === id)).filter(Boolean).map(v => `<div class="oord"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div class="wat"><button type="button" class="open" data-open="${v.id}">${esc(v.t)}</button><small>${esc(v.o)}${waar(v)}</small></div>${ring(v.n)}<div class="btns">${oordeel(v.id)}</div>${redenen(v.id)}</div>`).join('') || '<p class="hint">Er zijn nu geen vacatures om te beoordelen.</p>'}</section>
+ <section><h3>Voorstellen van de radar</h3>${vs.length ? vs.map((v, i) => `<div class="voor"><b>${esc(v.titel)}</b><p>${esc(v.uitleg)} Effect: ${effect(v)}.</p><div class="btns"><button type="button" class="pill p" data-ja="${i}">Voer door</button><button type="button" class="pill" data-nee="${i}">Niet doen</button></div></div>`).join('') : '<p class="hint">Nog geen voorstellen. Vanaf twee oordelen in dezelfde richting komt de radar met iets.</p>'}</section>
+ <div class="btns"><button type="button" class="pill p" id="rond">${af ? 'Week is afgerond' : 'Rond deze week af'}</button></div>
+ <div>${X.zelf.length ? `<details class="vouw" data-k="zelf"><summary>Sites die je zelf moet bekijken <small>${X.zelf.length}</small></summary><p class="hint">Deze sites laten de radar niet toe. Eén keer per week langslopen is genoeg.</p><div class="red">${X.zelf.map(([n, u]) => `<a class="pill" href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></details>` : ''}
+ <details class="vouw" data-k="woord"><summary>Extra zoekwoorden</summary><label class="sl">Zoek ook op deze woorden bij Defensie<input class="txt" data-t="zoek" value="${esc(G('zoek'))}" placeholder="Bijvoorbeeld: militaire strategie"></label><label class="sl">Laat deze titels altijd door<input class="txt" data-t="erbij" value="${esc(G('erbij'))}" placeholder="Bijvoorbeeld: mission operations"></label><p class="hint">Met komma's ertussen. ${X.token ? 'Dit werkt vanaf de volgende zoekronde.' : 'Dit werkt pas als de sleutel voor gelijk houden is ingesteld.'}</p></details>
+ <details class="vouw" data-k="log"><summary>Wat er veranderd is <small>${lg.length || ''}</small></summary><ul class="log">${lg.map(l => `<li class="${l.terug ? 'terug' : ''}">${esc(l.tekst)}<small>${new Date(l.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>${l.terug ? '' : `<button type="button" class="pill" data-terug="${l.t}">Draai terug</button>`}</li>`).join('') || '<li>Nog niets aangepast.</li>'}</ul></details>
+ <details class="vouw" data-k="claude"><summary>Verslag voor Claude</summary><p class="hint">Wil je iets wat hier niet kan, plak dan het verslag in Claude en zeg wat er anders moet. Vacatures van de MIVD en AIVD staan er nooit in.</p><button type="button" class="pill" id="verslag">Kopieer verslag</button></details></div>`);
 }
 function verslag() {
   const a = Object.values(mijn.m).filter(x => x.i && x.i.ty !== ID && x.t > Date.now() - 35 * 864e5), r = x => `- ${x.i.t}, ${x.i.o} (score ${x.i.n})${(x.w || []).length ? ': ' + x.w.map(w => kl(RED[w])).join(', ') : ''}`, z = Object.entries(mijn.set).filter(([k, x]) => x.v != null && x.v !== STD[k] && !/^(bezoek|nee|kleur|view)/.test(k));
@@ -306,19 +312,17 @@ function verslag() {
 const schuif = (k, t, n, max, stap, f = x => x) => `<label class="sl">${esc(t)}<b data-o="${esc(k)}">${f(n)}</b><input type="range" data-s="${esc(k)}" min="0" max="${max}" step="${stap}" value="${n}"></label>`;
 function cfg() {
   const em = [...new Set([...V.filter(v => !stil(v)).map(v => v.o), ...X.bronnen.filter(b => !['rijk', 'lokaal'].includes(b.type)).map(b => b.naam), ...Object.keys(mijn.set).filter(k => k.startsWith('uit.')).map(k => k.slice(4))])].sort((a, b) => a.localeCompare(b, 'nl')), eu = V.filter(v => v.r === 'eu' && gewoon(v) && !besteEu().has(v.id)).length, k = (o, a) => `<button type="button" class="pill" data-z="${esc(JSON.stringify(o))}" aria-pressed="${a}">`;
-  $('cfg').innerHTML = `<div class="dt"><button type="button" class="pill x" data-close>Klaar</button><div><h2>Aanpassen</h2><p>Scores en radar rekenen direct mee. In de Weekcheck kun je elke wijziging terugdraaien.</p></div>
- <div><h3>Wat weegt zwaar?</h3>${Object.entries(WL).map(([w, t]) => schuif('w.' + w, t, G('w.' + w), 50, 5)).join('')}</div>
- <div><h3>Onderwerpen</h3>${Object.keys(X.onderwerpen).map(w => schuif('th.' + w, TN(w), Math.round(G('th.' + w) * 100), 100, 5)).join('')}</div>
- <div><h3>Soort werkgever</h3>${Object.keys(TYW).map(w => schuif('ty.' + w, w, Math.round(G('ty.' + w) * 100), 100, 5)).join('')}</div>
- <div><h3>Verder</h3>${schuif('eu', 'Buiten Nederland tonen vanaf score', G('eu'), 95, 5)}<p class="hint">${mv(eu, 'vacature', 'vacatures')} buiten Nederland blijft nu verborgen.</p>${schuif('eumax', 'Hoogstens zoveel banen buiten Nederland', G('eumax'), 30, 1)}${schuif('euaf', 'Aftrek buiten Nederland', G('euaf'), 30, 5)}${schuif('vk', 'Extra aftrek Verenigd Koninkrijk', G('vk'), 30, 5)}${schuif('tech', 'Aftrek bij verplicht technisch diploma', G('tech'), 40, 2)}${schuif('trainee', 'Extra punten voor een traineeship', G('trainee'), 30, 5)}${schuif('afd', 'Extra punten voor een afdeling die je zoekt', G('afd'), 30, 5)}</div>
- <div><h3>Functies die meer dan 3 jaar ervaring vragen</h3><div class="kl">${[['privaat', 'Alleen private defensie'], ['alles', 'Overal tonen'], ['nergens', 'Verbergen']].map(([n, t]) => k(['zwaar', n, 'Zware functies: ' + t.toLowerCase()], G('zwaar') === n) + t + '</button>').join('')}</div></div>
- <div><h3>Salarisschalen bij de overheid</h3><div class="kl">${[9, 10, 11, 12].map(n => k(['sch.' + n, !G('sch.' + n), `Schaal ${n} ${G('sch.' + n) ? 'uit' : 'aan'}`], G('sch.' + n)) + `Schaal ${n}</button>`).join('')}</div></div>
- <div><h3><label for="t-plus">Extra punten voor deze woorden</label></h3><input class="txt" id="t-plus" data-t="plus" value="${esc(G('plus'))}" placeholder="Bijvoorbeeld: drones, NAVO"></div>
- <div><h3><label for="t-woord">Verberg vacatures met deze woorden</label></h3><input class="txt" id="t-woord" data-t="woord" value="${esc(G('woord'))}" placeholder="Bijvoorbeeld: vastgoed"></div>
- <div><h3>Weergave</h3><div class="kl">${[['kaarten', 'Kaarten'], ['lijst', 'Compacte lijst']].map(([n, t]) => k(['view', n], G('view') === n) + t + '</button>').join('')}</div></div>
- <div><h3>Kleur</h3><div class="kl">${[['marine', 'Marineblauw', '#0c2148'], ['groen', 'Groen', '#004225'], ['zwart', 'Zwart', '#15171c']].map(([n, t, c]) => k(['kleur', n], G('kleur') === n) + `<span class="dot" style="background:${c}"></span>${t}</button>`).join('')}</div></div>
- <div><h3>Werkgevers aan of uit</h3>${em.map(o => `<label class="ck"><input type="checkbox" data-u="${esc(o)}"${G('uit.' + o) ? '' : ' checked'}>${esc(o)}</label>`).join('')}</div>
- <button type="button" class="pill" id="reset">Zet alles terug naar het begin</button></div>`;
+  const deel = (k, t, u, h) => `<details class="vouw" data-k="${k}"><summary>${t}<span>${u}</span></summary>${h}</details>`, uit = em.filter(o => G('uit.' + o)).length;
+  vouw($('cfg'), `<div class="dt"><button type="button" class="pill x" data-close>Klaar</button><div><h2>Instellingen</h2><p>Alles werkt direct. In de Weekcheck draai je een wijziging terug.</p></div>
+ <div>${deel('th', 'Onderwerpen', 'Wat voor werk hoog scoort', Object.keys(X.onderwerpen).map(w => schuif('th.' + w, TN(w), Math.round(G('th.' + w) * 100), 100, 5)).join(''))}
+ ${deel('ty', 'Soort werkgever', 'Start-ups, Defensie en andere', Object.keys(TYW).map(w => schuif('ty.' + w, w, Math.round(G('ty.' + w) * 100), 100, 5)).join(''))}
+ ${deel('niv', 'Niveau en salaris', 'Ervaring, schaal en diploma', `<h4>Functies die meer dan 3 jaar ervaring vragen</h4><div class="kl">${[['privaat', 'Alleen private defensie'], ['alles', 'Overal tonen'], ['nergens', 'Verbergen']].map(([n, t]) => k(['zwaar', n, 'Zware functies: ' + t.toLowerCase()], G('zwaar') === n) + t + '</button>').join('')}</div><h4>Salarisschalen bij de overheid</h4><div class="kl">${[9, 10, 11, 12].map(n => k(['sch.' + n, !G('sch.' + n), `Schaal ${n} ${G('sch.' + n) ? 'uit' : 'aan'}`], G('sch.' + n)) + `Schaal ${n}</button>`).join('')}</div>${schuif('tech', 'Aftrek bij verplicht technisch diploma', G('tech'), 40, 2)}`)}
+ ${deel('land', 'Buiten Nederland', G('eumax') > 0 ? 'Hoogstens ' + G('eumax') + ' vacatures' : 'Staat uit', `<p class="hint">${mv(eu, 'vacature', 'vacatures')} buiten Nederland blijft nu verborgen.</p>${schuif('eumax', 'Hoogstens zoveel vacatures tonen', G('eumax'), 30, 1)}${schuif('eu', 'Alleen vanaf deze score', G('eu'), 95, 5)}${schuif('euaf', 'Aftrek buiten Nederland', G('euaf'), 30, 5)}${schuif('vk', 'Extra aftrek Verenigd Koninkrijk', G('vk'), 30, 5)}`)}
+ ${deel('w', 'Hoe de score werkt', 'Wat het zwaarst telt', Object.entries(WL).map(([w, t]) => schuif('w.' + w, t, G('w.' + w), 50, 5)).join('') + schuif('trainee', 'Extra punten voor een traineeship', G('trainee'), 30, 5) + schuif('afd', 'Extra punten voor een afdeling die je zoekt', G('afd'), 30, 5))}
+ ${deel('woord', 'Woorden', 'Extra punten of juist verbergen', `<label class="sl" for="t-plus">Extra punten voor deze woorden</label><input class="txt" id="t-plus" data-t="plus" value="${esc(G('plus'))}" placeholder="Bijvoorbeeld: drones, NAVO"><label class="sl" for="t-woord">Verberg vacatures met deze woorden</label><input class="txt" id="t-woord" data-t="woord" value="${esc(G('woord'))}" placeholder="Bijvoorbeeld: vastgoed">`)}
+ ${deel('uit', 'Werkgevers aan of uit', uit ? uit + ' uitgezet' : 'Alles staat aan', em.map(o => `<label class="ck"><input type="checkbox" data-u="${esc(o)}"${G('uit.' + o) ? '' : ' checked'}>${esc(o)}</label>`).join(''))}
+ ${deel('kleur', 'Kleur', { marine: 'Marineblauw', groen: 'Groen', zwart: 'Zwart' }[G('kleur')], `<div class="kl">${[['marine', 'Marineblauw', '#0c2148'], ['groen', 'Groen', '#004225'], ['zwart', 'Zwart', '#15171c']].map(([n, t, c]) => k(['kleur', n], G('kleur') === n) + `<span class="dot" style="background:${c}"></span>${t}</button>`).join('')}</div>`)}</div>
+ <div class="btns"><a class="pill" href="#meer">Cijfers en bronnen</a><button type="button" class="pill" id="reset">Zet alles terug</button></div></div>`);
 }
 function teken() {
   EU = null; document.documentElement.dataset.kleur = G('kleur'); for (const v of V) v.n = score(v);
@@ -329,8 +333,8 @@ const glij = f => document.startViewTransition && !rust.matches && !document.que
 function toast(t, undo, extra = '', ms = 6000) { $('toast').innerHTML = `<span>${esc(t)}</span>${undo ? '<button type="button" id="undo">Ongedaan maken</button>' : ''}${extra}`; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true }, ms) }
 function ga() {
   const h = location.hash.slice(1); if (h === 'oud') { history.replaceState(0, '', '#' + tab); return oudWachtwoord() }
-  tab = NAV.some(x => x[0] === h) ? h : 'vacatures'; document.body.classList.remove('f'); const l = tab === 'vacatures' || tab === 'bewaard';
-  $('p-list').hidden = !l; $('hero').hidden = tab !== 'vacatures'; for (const x of ['week', 'vooruitblik', 'events', 'meer']) $('p-' + x).hidden = tab !== x;
+  tab = PAG.includes(h) ? h : 'vacatures'; if ($('cfg').open) $('cfg').close(); filterOpen(false); const l = tab === 'vacatures' || tab === 'bewaard';
+  $('p-list').hidden = !l; $('hero').hidden = tab !== 'vacatures'; for (const x of ['week', 'vooruitblik', 'events', 'open', 'meer']) $('p-' + x).hidden = tab !== x;
   if (l) { filters(); lijst() } if (tab === 'week') { keuze = null; weekpagina() } if (tab === 'meer') meer(); nav(); scrollTo(0, 0);
 }
 function oudWachtwoord() {
@@ -348,7 +352,7 @@ function doe(a, id) {
   const v = vind(id); if (!v) return; if (a === 'open') return detail(id);
   if (a === 'save') { merk(v, { s: M(id).s ? 0 : 1 }); lijst(); if ($('dlg').open) detail(id); return }
   merk(v, { g: 1 }); laatste = id; $('dlg').close(); glij(teken);
-  toast('Weggeklikt. Waarom?', 1, `<span class="red">${Object.entries(RED).slice(0, 6).map(([k, t]) => `<button type="button" data-w3="${k}" data-id="${id}">${t}</button>`).join('')}</span>`, 11000);
+  toast('Weggehaald. Waarom past het niet?', 1, `<span class="red">${Object.entries(RED).slice(0, 6).map(([k, t]) => `<button type="button" data-w3="${k}" data-id="${id}">${t}</button>`).join('')}</span>`, 11000);
 }
 document.addEventListener('click', e => {
   const t = e.target, c = s => t.closest(s), id = c('[data-id]')?.dataset.id || nu; let b; if (!X) return;
@@ -358,10 +362,11 @@ document.addEventListener('click', e => {
   if (b = c('[data-w3]')) { const m = mijn.m[b.dataset.id]; if (m) { m.w = [b.dataset.w3]; m.r = -1; m.t = Date.now(); bewaar(); toast('Onthouden. Je ziet het terug in de Weekcheck.') } return }
   if (c('.open')) return detail(c('.card')?.dataset.id || id);
   if (c('[data-close]')) return c('dialog').close(); if (t.tagName === 'DIALOG') return t.close();
-  if (c('#b-cfg') || c('#b-cfg2')) { cfg(); $('cfg').showModal(); $('cfg').scrollTop = 0; return }
-  if (c('#b-sync')) { b = c('#b-sync'); b.classList.add('bezig'); Promise.all([gelijk(), ververs()]).then(([, n]) => { b.classList.toggle('bezig', sync === 'bezig'); toast(sync === 'mis' ? $('b-sync').title : n ? 'Nieuwe gegevens binnen' : X.token ? 'Je bent bij, op al je apparaten' : 'Je bent bij. Bewaarde vacatures staan alleen op dit apparaat.') }); return }
-  if (b = c('[data-c]')) { const k = b.dataset.c; if (k === 'nieuw') F.nieuw = !F.nieuw; else if (k) F.ty = wissel(F.ty, k); else { F.ty = []; F.nieuw = false } const x = $('chips').scrollLeft; return void glij(() => { filters(); lijst(); $('chips').scrollLeft = x }) }
-  if (c('#wis')) { F = {}; return void glij(() => { filters(); lijst() }) } if (c('#b-f')) return document.body.classList.add('f'); if (c('#shade') || c('#klaar')) return document.body.classList.remove('f');
+  if (c('#b-cfg')) { cfg(); $('cfg').showModal(); $('cfg').scrollTop = 0; return }
+  if (c('#b-sync') || c('#b-ververs')) { b = $('b-sync'); b.classList.add('bezig'); Promise.all([gelijk(), ververs()]).then(([, n]) => { b.classList.toggle('bezig', sync === 'bezig'); toast(sync === 'mis' ? $('b-sync').title : n ? 'Nieuwe gegevens binnen' : X.token ? 'Je bent bij, op al je apparaten' : 'Je bent bij. Bewaarde vacatures staan alleen op dit apparaat.') }); return }
+  if (c('#b-nieuw')) { F.nieuw = !F.nieuw; return void glij(() => { filters(); lijst() }) }
+  if (b = c('[data-weg]')) { const [k, x] = JSON.parse(b.dataset.weg); F[k] = wissel(F[k], x); return void glij(() => { filters(); lijst() }) }
+  if (c('#wis')) { F = { nieuw: F.nieuw }; return void glij(() => { filters(); lijst() }) } if (c('#b-f')) return filterOpen(!document.body.classList.contains('f')); if (c('#shade') || c('#klaar')) return filterOpen(false);
   if (c('#undo')) { mijn.m[laatste] = { ...M(laatste), g: 0, r: 0, w: [], t: Date.now() }; bewaar(); $('toast').hidden = true; return void glij(teken) }
   if (b = c('[data-back]')) { const k = b.dataset.back; mijn.m[k] = { ...M(k), g: 0, r: 0, w: [], t: Date.now() }; bewaar(); return teken() }
   if (b = c('[data-erbij]')) { const w = b.dataset.erbij.toLowerCase().replace(/,/g, ' ').replace(/\s*\(.*?\)\s*/g, ' ').trim(); stel('erbij', [...new Set([...woorden('erbij'), w])].join(', '), 'Voortaan doorlaten: ' + b.dataset.erbij); b.textContent = 'Komt erbij'; b.disabled = true; return toast(X.token ? 'Vanaf de volgende zoekronde komt deze titel erdoor' : 'Genoteerd. Werkt pas als gelijk houden is ingesteld.') }
@@ -385,6 +390,7 @@ document.addEventListener('change', e => {
   if (t.id === 'note') { const v = vind(nu); if (v) merk(v, { n: t.value }) }
   if (t.id === 'sort') { sort = t.value; glij(lijst) }
 });
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('f')) { filterOpen(false); $('b-f').focus() } });
 addEventListener('hashchange', () => { if (X) ga() }); smal.addEventListener('change', () => { if (X) nav() });
 document.addEventListener('visibilitychange', () => { if (!X || !key) return; if (document.hidden) { const n = $('note'); if (n && $('dlg').open && n.value !== (M(nu).n || '')) { const v = vind(nu); if (v) merk(v, { n: n.value }) } stuur() } else { gelijk(); ververs() } });
 begin();

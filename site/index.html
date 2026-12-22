@@ -20,30 +20,30 @@
 <div id="app" hidden>
 <header id="top"><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V4a12 12 0 0 1 10.4 6z" fill="var(--hero2)" opacity=".35"/><g fill="none" stroke="var(--hero)" stroke-width="2.2"><circle cx="16" cy="16" r="10.5"/><circle cx="16" cy="16" r="5"/></g><circle cx="16" cy="16" r="2" fill="var(--hero)"/><circle cx="23.5" cy="8.6" r="3" fill="var(--hero)"/></svg>Vacatureradar</b><nav id="nav" aria-label="Onderdelen"></nav>
 <button type="button" class="sy" id="b-sync" aria-label="Bijwerken"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
-<button type="button" class="pill" id="b-cfg" aria-label="Aanpassen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Aanpassen</span></button></header>
+<button type="button" class="pill" id="b-cfg" aria-label="Instellingen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Instellingen</span></button></header>
 <div id="warns"></div>
 <main>
-<section class="hero" id="hero"><div><h1 id="h1"></h1><p>Hoe dichter bij het midden, hoe beter de vacature bij je past. Tik op een stip om hem te openen.</p><p><b id="stand"></b></p></div>
-<div id="radar"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".3" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="35"/><circle cx="50" cy="50" r="23"/><circle cx="50" cy="50" r="11"/><path d="M50 3v94M3 50h94"/></svg><div class="sweep"></div><div id="blips"></div><b class="q">Start-ups en scale-ups</b><b class="q">Bedrijven en kennis</b><b class="q">Overheid</b><b class="q">Inlichtingen-dienst</b></div></section>
+<section class="hero" id="hero"><div><h1 id="h1"></h1><p id="stand"></p><p class="uitleg">Hoe dichter bij het midden, hoe beter de match.</p></div>
+<div id="radar"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".4" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="35"/><circle cx="50" cy="50" r="23"/><circle cx="50" cy="50" r="11"/><path d="M50 3v94M3 50h94"/></svg><div class="sweep"></div><div id="blips"></div><b class="q">Start-ups en scale-ups</b><b class="q">Bedrijven en kennis</b><b class="q">Overheid</b><b class="q">Inlichtingen-dienst</b></div></section>
 <div class="wrap" id="p-list">
- <div class="bar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Bedrijf, functie of plaats" aria-label="Zoek op bedrijf, functie of plaats"><button type="button" class="pill" id="b-f">Filter</button></div>
- <div class="chips" id="chips"></div>
- <div class="cols"><aside id="filters" aria-label="Filters"></aside><div id="shade"></div>
- <div><div class="meta"><b id="cnt" aria-live="polite"></b><select id="sort" aria-label="Sorteer"><option value="nw">Nieuw eerst</option><option value="n">Beste match</option><option value="post">Laatst geplaatst</option><option value="dl">Deadline eerst</option></select></div>
- <p class="tip" id="tip"></p>
- <div id="list"></div></div></div>
+ <div class="bar"><div class="zoek"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Zoek" aria-label="Zoek op bedrijf, functie of plaats"></div><button type="button" class="pill" id="b-nieuw" aria-pressed="false">Nieuw</button><button type="button" class="pill" id="b-f" aria-expanded="false" aria-controls="filters">Filter</button><div id="shade"></div><aside id="filters" tabindex="-1" aria-label="Filter en sorteer"></aside></div>
+ <div id="actief"></div>
+ <div class="meta"><h2 id="cnt" aria-live="polite"></h2><p id="tip"></p></div>
+ <div id="list"></div>
 </div>
-<div class="wrap pg" id="p-week" hidden></div>
-<div class="wrap pg" id="p-vooruitblik" hidden><div class="seg"><a class="pill p" href="#vooruitblik">Programma's</a><a class="pill" href="#events">Events</a></div><h2>Wat eraan komt</h2><p>De radar kijkt bij elke ronde of een programma al open staat.</p><ul class="ev" id="soon"></ul><h2>Militair en reservist</h2><p>Functies van Defensie rond inlichtingen en specialistische reservisten. Op de pagina zie je of je nu kunt solliciteren.</p><ul class="tbl" id="functies"></ul><h2>Om naartoe te werken</h2><p>Nu nog te zwaar, maar wel het soort baan voor over een paar jaar.</p><ul class="ev" id="later"></ul></div>
-<div class="wrap pg" id="p-events" hidden><div class="seg"><a class="pill" href="#vooruitblik">Programma's</a><a class="pill p" href="#events">Events</a></div><h2>Events</h2><p>Bijeenkomsten waar je werkgevers van je lijst spreekt.</p><ul class="ev" id="events"></ul><h2>Meer events van Defensie</h2><p>De datum staat op de pagina zelf.</p><ul class="tbl" id="events2"></ul></div>
-<div class="wrap pg" id="p-meer" hidden><h2>Cijfers en bronnen</h2><div class="two">
- <div><h3>Passende vacatures per soort werkgever</h3><div class="bars" id="b-org"></div></div><div><h3>Sluitingsdata per week</h3><div class="bars" id="b-week"></div></div>
- <div><h3>Open sollicitatie bij start-ups en bedrijven</h3><ul class="tbl" id="opn"></ul></div><div><h3>Archief</h3><p class="hint">Weggeklikt of gesloten. Na vier maanden verdwijnt een vacature hier vanzelf.</p><ul class="tbl" id="arch"></ul></div>
- <div><h3>Bronnen</h3><p class="hint" id="src-t"></p><ul class="tbl" id="src"></ul></div><div><h3>Net afgevallen, met reden</h3><p class="hint">Hoort er toch iets bij? Tik op Erbij, dan laat de radar die titel voortaan door.</p><ul class="tbl" id="out"></ul></div></div>
- <div class="btns"><button type="button" class="pill" id="zoeknu">Zoek nu opnieuw</button><button type="button" class="pill" id="uitlog">Log uit op dit apparaat</button></div></div>
+<div class="wrap pg smal" id="p-week" hidden></div>
+<div class="wrap pg smal" id="p-vooruitblik" hidden><div class="seg"><a class="pill p" href="#vooruitblik">Programma's</a><a class="pill" href="#events">Events</a><a class="pill" href="#open">Bedrijven</a></div><div><h2>Wat eraan komt</h2><p>De radar kijkt bij elke ronde of een programma al open staat.</p></div><ul class="ev" id="soon"></ul><div><details class="vouw" data-k="mil"><summary>Militair en reservist</summary><p class="hint">Functies van Defensie rond inlichtingen en specialistische reservisten. Op de pagina zie je of je nu kunt solliciteren.</p><ul class="tbl" id="functies"></ul></details><details class="vouw" data-k="later"><summary>Om naartoe te werken</summary><p class="hint">Nu nog te zwaar, maar wel het soort baan voor over een paar jaar.</p><ul class="ev" id="later"></ul></details></div></div>
+<div class="wrap pg smal" id="p-events" hidden><div class="seg"><a class="pill" href="#vooruitblik">Programma's</a><a class="pill p" href="#events">Events</a><a class="pill" href="#open">Bedrijven</a></div><div><h2>Events</h2><p>Bijeenkomsten waar je werkgevers van je lijst spreekt.</p></div><ul class="ev" id="events"></ul><details class="vouw" data-k="ev2"><summary>Meer events van Defensie</summary><p class="hint">De datum staat op de pagina zelf.</p><ul class="tbl" id="events2"></ul></details></div>
+<div class="wrap pg smal" id="p-open" hidden><div class="seg"><a class="pill" href="#vooruitblik">Programma's</a><a class="pill" href="#events">Events</a><a class="pill p" href="#open">Bedrijven</a></div><div><h2>Open sollicitatie</h2><p>Bedrijven die je zelf kunt benaderen, ook zonder vacature.</p></div><ul class="tbl" id="opn"></ul></div>
+<div class="wrap pg smal" id="p-meer" hidden><div><h2>Cijfers en bronnen</h2><p id="src-t"></p></div>
+ <div class="btns"><button type="button" class="pill" id="b-ververs">Werk bij</button><button type="button" class="pill" id="zoeknu">Zoek nu opnieuw</button><button type="button" class="pill" id="uitlog">Log uit op dit apparaat</button></div>
+ <div class="two"><div><h3>Vacatures per soort werkgever</h3><div class="bars" id="b-org"></div></div><div><h3>Sluitingsdata per week</h3><div class="bars" id="b-week"></div></div></div>
+ <div><details class="vouw" data-k="src"><summary>Bronnen <small id="src-n"></small></summary><ul class="tbl" id="src"></ul></details>
+ <details class="vouw" data-k="out"><summary>Net afgevallen, met reden</summary><p class="hint">Hoort er toch iets bij? Tik op Erbij, dan laat de radar die titel voortaan door.</p><ul class="tbl" id="out"></ul></details>
+ <details class="vouw" data-k="arch"><summary>Archief</summary><p class="hint">Weggehaald of gesloten. Na vier maanden verdwijnt een vacature hier vanzelf.</p><ul class="tbl" id="arch"></ul></details></div></div>
 </main>
 <dialog id="dlg" aria-label="Vacature"></dialog>
-<dialog id="cfg" aria-label="Aanpassen"></dialog>
+<dialog id="cfg" aria-label="Instellingen"></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" id="undo">Ongedaan maken</button></div>
 </div>
 <script src="app.js" type="module"></script>
