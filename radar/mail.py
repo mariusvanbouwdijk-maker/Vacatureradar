@@ -96,14 +96,14 @@ def maak(vac, vooruit, c, mijn, nu, site):
         feit = ". ".join(f'<b style="color:#a3271b">{e(x)}</b>' if x == dl and haast else e(x) for x in feit if x)
         return f'<p style="margin:0 0 18px"><a href="{e(v["u"])}" style="color:#004225;font-size:16px"><b>{e(v["t"])}</b></a><br>{e(plek)}<br>{feit}.{f'<br><span style="color:#466053">{e(kort)}</span>' if kort else ""}</p>'
 
-    h = [f'<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#082115;max-width:600px"><h1 style="font-size:22px;color:#004225">{kop}</h1>']
+    h = [f'<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#082115;max-width:600px"><h1 style="font-size:22px;color:#004ba8">{kop}</h1>']
     h += [regel(n, v) for n, v in top]
     if len(nieuw) > len(top):
         meer = f"{'Nog ' if top else ''}{len(nieuw) - len(top)} nieuwe {'past' if len(nieuw) - len(top) == 1 else 'passen'} minder goed, die {'staat' if len(nieuw) - len(top) == 1 else 'staan'} op de site."
         h.append(f"<p>{meer}</p>")
         tekst += [meer, ""]
     if rest:
-        h.append('<h2 style="font-size:18px;color:#004225">Nog open en past goed</h2>')
+        h.append('<h2 style="font-size:18px;color:#004ba8">Nog open en past goed</h2>')
         tekst += ["Nog open en past goed", ""]
         h += [regel(n, v) for n, v in rest]
     let_op = []
@@ -115,7 +115,7 @@ def maak(vac, vooruit, c, mijn, nu, site):
         elif x.get("vanaf") and 0 <= (dt.date.fromisoformat(x["vanaf"]) - nu.date()).days <= 14:
             let_op.append((f"{x['titel']} opent rond {datum(x['vanaf'])}", x["url"]))
     if let_op:
-        h.append('<h2 style="font-size:18px;color:#004225">Programma\'s</h2>' + "".join(f'<p style="margin:0 0 10px"><a href="{e(u)}" style="color:#004225">{e(t)}</a></p>' for t, u in let_op))
+        h.append('<h2 style="font-size:18px;color:#004ba8">Programma\'s</h2>' + "".join(f'<p style="margin:0 0 10px"><a href="{e(u)}" style="color:#004225">{e(t)}</a></p>' for t, u in let_op))
         tekst += ["Programma's", ""] + [f"{t}: {u}" for t, u in let_op] + [""]
     voet = f"Bijgewerkt op {datum(vandaag)}. De hele lijst staat op de site."
     h.append(f'<p style="color:#466053;border-top:1px solid #d3e2d9;padding-top:12px">{voet} <a href="{e(site)}" style="color:#004225">Open Commandocentrum</a></p></div>')
