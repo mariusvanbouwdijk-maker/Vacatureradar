@@ -6,26 +6,27 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#4b5320">
+<meta name="theme-color" content="#004225">
 <meta name="apple-mobile-web-app-title" content="Commando">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Commandocentrum</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="font/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="poort"></div>
 <div id="app" hidden>
 <header id="top"><b>Commandocentrum</b><nav id="nav" aria-label="Onderdelen"></nav>
-<button type="button" class="sy" id="b-sync" aria-label="Bijwerken"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
-<button type="button" class="pill" id="b-cfg" aria-label="Instellingen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Instellingen</span></button></header>
-<div id="warns"></div>
+<button type="button" class="rk sy" id="b-sync" aria-label="Bijwerken"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
+<button type="button" class="pill" id="b-cfg" aria-label="Instellingen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="16" cy="7" r="2.4" fill="#0b5c3a"/><circle cx="8" cy="17" r="2.4" fill="#0b5c3a"/></svg><span>Instellingen</span></button></header>
 <main>
-<section class="hero" id="hero"><h1 id="h1"></h1><p id="stand"></p></section>
+<section class="hero" id="hero"><div><h1 id="h1"></h1><p id="stand"></p></div><div id="dek" role="group" aria-label="Nog te beoordelen"></div></section>
+<div id="warns"></div>
 <div class="wrap" id="p-list">
- <div class="bar"><div class="zoek"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Zoek" aria-label="Zoek op bedrijf, functie of plaats"></div><button type="button" class="pill" id="b-nieuw" aria-pressed="false">Nieuw</button><button type="button" class="pill" id="b-f" aria-expanded="false" aria-controls="filters">Filter</button><div id="shade"></div><aside id="filters" tabindex="-1" aria-label="Filter en sorteer"></aside></div>
+ <div class="bar"><div class="zoek"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Zoek" aria-label="Zoek op bedrijf, functie of plaats"><button type="button" id="b-cmd" aria-label="Snel zoeken en springen"></button></div><button type="button" class="pill" id="b-nieuw" aria-pressed="false">Nieuw</button><button type="button" class="pill" id="b-f" aria-expanded="false" aria-controls="filters">Filter</button><div id="shade"></div><aside id="filters" tabindex="-1" aria-label="Filter en sorteer"></aside></div>
  <div id="actief"></div>
  <div class="meta"><h2 id="cnt" aria-live="polite"></h2><p id="tip"></p></div>
  <div id="list"></div>
@@ -43,6 +44,7 @@
 </main>
 <dialog id="dlg" aria-label="Vacature"></dialog>
 <dialog id="cfg" aria-label="Instellingen"></dialog>
+<dialog id="cmd" aria-label="Snel zoeken en springen"><label><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cq" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cl" aria-label="Waar wil je heen?" placeholder="Vacature, pagina of actie"></label><ul id="cl" role="listbox" aria-label="Resultaten"></ul></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button" id="undo">Ongedaan maken</button></div>
 </div>
 <script src="app.js" type="module"></script>

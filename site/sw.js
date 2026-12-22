@@ -1,6 +1,6 @@
 /* Eerst het netwerk, en zonder verbinding de laatst bekende versie. */
 const NAAM = 'radar-1';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAAM).then(c => c.addAll(['./', 'style.css', 'app.js', 'font/montserrat-latin-wght-normal.woff2', 'icon-192.png']))) });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAAM).then(c => c.addAll(['./', 'style.css', 'app.js', 'font/mona-sans-latin.woff2', 'icon-192.png', 'vlok.png']))) });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== NAAM).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

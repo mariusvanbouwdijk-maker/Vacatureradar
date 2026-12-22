@@ -47,6 +47,7 @@ def breedte(p, naam):
     b = p.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ok(f"{naam}: niet breder dan het scherm {b}", b[0] <= b[1])
 def schiet(p, naam, **k):
     if foto: foto.mkdir(exist_ok=True); p.screenshot(path=str(foto / f"{naam}.png"), **k)
+man = json.loads((W / "site/manifest.webmanifest").read_text()); ok("app op het beginscherm klopt", man["name"] == "Commandocentrum" and all((W / "site" / i["src"]).exists() for i in man["icons"]))
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"])
     def nieuw(naam, w, h, kleur="light", tel=False):
@@ -90,6 +91,11 @@ with sync_playwright() as pw:
     l.evaluate("(()=>{const s=document.querySelector('[data-s=\"th.programma\"]');s.value=0;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))})()"); ok("schuif verandert de scores", v0 != l.evaluate(volg))
     l.click("#cfg [data-close]"); l.goto(URL + "#meer"); l.wait_for_timeout(200); schiet(l, "lap-meer", full_page=True); l.click("[data-k=out] > summary"); l.locator("[data-erbij]").first.click(); l.click("#zoeknu"); l.wait_for_timeout(300); ok("zoek nu start", "wordt gezocht" in l.inner_text("#toast"))
     l.goto(URL + "#vooruitblik"); l.wait_for_timeout(200); schiet(l, "lap-vooruitblik", full_page=True)
+    sc, s = nieuw("stapel", 1280, 820); binnen(s); stil = {v["id"] for v in staat["vac"] if v["ty"] == "Inlichtingendienst"}; gezien, n = [], int("".join(c for c in s.inner_text(".dk-t") if c.isdigit()))
+    for i in range(n): gezien.append(s.locator(".stapel .dk").first.get_attribute("data-id")); s.click("[data-dek=save]" if i % 2 else "[data-dek=gone]") if i < 2 else s.locator("[data-dek=next]").click() if s.locator("[data-dek=next]").is_visible() else None
+    ok(f"stapel toont alles een keer, zonder inlichtingendiensten ({n})", n > 1 and len(set(gezien)) == n and not stil & set(gezien)); ok("stapel bewaart en haalt weg", s.locator(f".card[data-id='{gezien[0]}']").count() == 0 and s.locator(f".card[data-id='{gezien[1]}'] [data-a=save]").get_attribute("aria-pressed") == "true")
+    s.click("#undo") if s.locator("#undo").count() else None; s.keyboard.press("Control+k"); s.fill("#cq", "weekch"); s.keyboard.press("Enter"); s.wait_for_timeout(200); ok("snel zoeken springt naar een pagina", s.evaluate("location.hash") == "#week" and s.locator("#cmd").is_hidden())
+    s.click("#b-cfg"); s.click("#cfg [data-k=kleur] > summary"); s.locator("#cfg [name=kleur][value=dark]").click(); s.reload(); s.wait_for_selector(".oord"); ok("donker blijft staan", s.evaluate("document.documentElement.dataset.theme") == "dark")
     dc, dd = nieuw("donker", 1280, 820, "dark"); binnen(dd); schiet(dd, "lap-donker"); tc2, t2 = nieuw("tel donker", 375, 780, "dark", True); binnen(t2); schiet(t2, "tel-donker"); t2.click("#b-f"); t2.wait_for_timeout(300); schiet(t2, "tel-filter"); breedte(t2, "tel filter")
     tb, tt = nieuw("tablet", 820, 1100, tel=True); binnen(tt); breedte(tt, "tablet"); schiet(tt, "tablet")
     t.goto(URL + "#meer"); t.click("#uitlog"); t.wait_for_selector("#ww"); ok("uitloggen werkt", True)
