@@ -36,7 +36,11 @@
         "dreigingsanalyse",
         "threat analysis",
         "strategische analyse",
-        "intelligence"
+        "intelligence",
+        "risk intelligence",
+        "geopolitical risk",
+        "security risk analyst",
+        "strategisch analist"
       ]
     },
     "beleid": {
@@ -52,7 +56,13 @@
         "defensiebeleid",
         "internationale veiligheid",
         "hybride dreiging",
-        "eu-voorzitterschap"
+        "eu-voorzitterschap",
+        "openbare orde",
+        "integrale veiligheid",
+        "adviseur veiligheid",
+        "vitale infrastructuur",
+        "geopolitical",
+        "geopolitiek"
       ]
     },
     "crisis": {
@@ -69,7 +79,21 @@
         "resilience",
         "weerbaarheid",
         "emergency management",
-        "oefeningen"
+        "oefeningen",
+        "rampenbestrijding",
+        "bevolkingszorg",
+        "veiligheidsregio",
+        "bcm",
+        "trainen en oefenen",
+        "opleiden trainen",
+        "crisis and security",
+        "crisis & security",
+        "crisis en security",
+        "crisisadvis",
+        "crisiscoord",
+        "rampen",
+        "noodplan",
+        "crisiscoör"
       ]
     },
     "programma": {
@@ -131,7 +155,9 @@
         "stakeholder",
         "accountmanager veiligheid",
         "external affairs",
-        "partnerships"
+        "partnerships",
+        "european affairs",
+        "eu affairs"
       ]
     },
     "security": {
@@ -152,7 +178,15 @@
         "security specialist",
         "informatie beveiliging",
         "security & compliance",
-        "corporate security"
+        "corporate security",
+        "security manager",
+        "integraal beveilig",
+        "integrale beveiliging",
+        "physical security",
+        "fysieke beveiliging",
+        "security coordinator",
+        "security risk",
+        "informatieveiligheid"
       ]
     },
     "handel": {
@@ -247,7 +281,12 @@
       "interceptie",
       "safety",
       "airworthiness",
-      "configuration manager"
+      "configuration manager",
+      "phd",
+      "postdoc",
+      "promovend",
+      "research fellow",
+      "technisch security"
     ],
     "HR, finance of administratie": [
       "recruit",
@@ -338,7 +377,9 @@
       "coordinerend",
       "strategisch adviseur",
       "afdelingshoofd",
-      "kwartiermaker"
+      "kwartiermaker",
+      "afdelingsmanager",
+      "gemeentesecretaris"
     ],
     "Stage of bijbaan": [
       "intern ",
@@ -357,7 +398,12 @@
       "duaal",
       "werkstudentin",
       "praktikum",
-      "praktikant"
+      "praktikant",
+      "piketfunctie",
+      "vrijwillig",
+      "zzp",
+      "inhuur",
+      "freelance"
     ]
   },
   "titel_toch": [
@@ -444,7 +490,24 @@
     "business intelligence",
     "artificial intelligence",
     "market intelligence",
-    "sales intelligence"
+    "sales intelligence",
+    "marketing intelligence",
+    "customer intelligence",
+    "growth intelligence",
+    "event intelligence",
+    "operational intelligence",
+    "product intelligence",
+    "commercial intelligence",
+    "data intelligence",
+    "intelligence logic",
+    "location intelligence",
+    "talent intelligence",
+    "pricing intelligence",
+    "decision intelligence",
+    "sociale veiligheid",
+    "voedselveiligheid",
+    "verkeersveiligheid",
+    "brandveiligheid"
   ],
   "start": [
     "2027-07",

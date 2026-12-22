@@ -2,7 +2,7 @@
 Velden: t (titel), p (plaats), u (link), en waar beschikbaar html, post, dl, org, sch, sal, h, ct, opl.
 Ontbreekt html, dan haalt 'detail' de tekst later op, en alleen voor titels die door de eerste zeef komen."""
 import html as H, json, re, time
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 from bs4 import BeautifulSoup
 from lxml import etree
 from .tekst import datum
@@ -158,11 +158,65 @@ def pagina_detail(w, b, v):
     adr = (l or {}).get("address") if isinstance(l, dict) else None
     if isinstance(adr, dict) and adr.get("addressLocality"):
         uit["p"] = ", ".join(str(x) for x in (adr.get("addressLocality"), adr.get("addressCountry") if isinstance(adr.get("addressCountry"), str) else "") if x)
+    if not d:  # sommige sites zetten dezelfde gegevens los in de pagina
+        x = lambda n: next((re.sub(r"\s+", " ", (e.get("content") or e.get_text(" "))).strip() for e in s.select(f"[itemprop={n}]") if (e.get("content") or e.get_text(strip=True))), "")
+        if len(x("description")) > 300:
+            uit["html"] = str(s.select_one("[itemprop=description]"))
+        if 5 < len(x("title")) < 140:
+            uit["t"] = x("title")
+        pl = ", ".join(y for y in (x("addressLocality"), x("addressCountry")) if y) or x("jobLocation") or next((e.get_text(" ", strip=True) for e in s.select(".jobGeoLocation, .job-location")), "")
+        if pl:
+            uit["p"] = re.sub(r"\s+", " ", pl)[:90]
+        d = {"datePosted": x("datePosted"), "validThrough": x("validThrough")}
+    g = d.get("hiringOrganization")
+    if b.get("verzamel"):
+        n = (g.get("name") if isinstance(g, dict) else g) or ""
+        m = re.search(b["werkgever"], v["u"]) if b.get("werkgever") else None
+        uit["org"] = str(n).strip()[:60] or (m.group(1).replace("-", " ").capitalize() if m else "")
     if d.get("datePosted"):
         uit["post"] = datum(d["datePosted"])
     if d.get("validThrough"):
         uit["dl"] = datum(d["validThrough"])
     return uit
+
+
+def lijst(w, b, c):
+    """Site die zijn vacatures als los gegevensbestand aanbiedt."""
+    return [{"t": j["title"], "p": j.get("location") if isinstance(j.get("location"), str) else b.get("plaats", ""), "u": urljoin(b["url"], j["url"])} for j in w.haal(b["url"]).json() if j.get("title") and j.get("url")]
+
+
+def _slug(u):
+    """Titel uit het webadres. De echte titel komt later van de pagina zelf."""
+    d = [x for x in unquote(urlsplit(H.unescape(u)).path).split("/") if x]
+    d = [x for x in d if re.search(r"[A-Za-z]{4}", x) and not re.fullmatch(r"[0-9a-f-]{30,}", x)]
+    if d:
+        d[-1] = re.sub(r"-[A-Z]{2,6}(-20\d\d|\d{4})-\d+$", "", d[-1])
+    t = re.sub(r"[-_][0-9a-f]{8}-[0-9a-f-]{20,}$|-[A-Z]{2}-\d{4}-[A-Z]{2}$|-\d{3,}(en|nl)?$", "", d[-1]) if d else ""
+    return re.sub(r"\s+", " ", re.sub(r"[-_+]+", " ", t)).strip()
+
+
+def kaart(w, b, c):
+    """Leest de sitemap: de lijst met adressen die een site zelf voor zoekmachines publiceert."""
+    todo, zien, uit, patroon = [b["url"]], set(), {}, re.compile(b["link"])
+    while todo and len(zien) < 14:
+        u = todo.pop(0)
+        if u in zien:
+            continue
+        zien.add(u)
+        t = w.haal(u, robots=not u.endswith("robots.txt")).text
+        if u.endswith("robots.txt"):
+            todo += re.findall(r"(?im)^sitemap:\s*(\S+)", t)
+            continue
+        l = [H.unescape(x.strip()) for x in re.findall(r"<loc>\s*(?:<!\[CDATA\[)?([^<\]]+)", t)]
+        if "<sitemapindex" in t[:3000]:
+            todo += [x for x in l if re.search(b.get("deel", "."), x)]
+            continue
+        for x in l:
+            if patroon.search(x):
+                uit.setdefault(x, {"t": _slug(x), "p": b.get("plaats", ""), "u": x})
+                if b.get("verzamel") and re.search(r"-(DEF|KLU|KL|KM|KMAR|MIVD|AIVD|DOSCO|COMMIT)(-20\d\d|\d{4})-\d+$", x):
+                    uit[x]["streng"] = False  # Defensie hoort bij de kern, dus daar geldt de gewone zeef
+    return [v for v in uit.values() if v["t"]]
 
 
 # ---- Rijksoverheid -------------------------------------------------------------------------------------------------
@@ -210,9 +264,11 @@ def rijk(w, b, c):
                 break
     if not gelukt:
         raise RuntimeError("de lijst met vacatures is leeg, de site is waarschijnlijk veranderd")
-    wg = [x.lower() for x in c["rijk_werkgevers"]]
+    wg = [x.lower() for x in c["rijk_werkgevers"]]  # bij andere rijkswerkgevers telt alleen een titel die echt over crisis of veiligheid gaat
     code = re.compile(r"-(DEF|MIVD|AIVD|RDI|DICT)-20\d\d", re.I)
-    return [v for v in uit.values() if any(x in v["org"].lower() for x in wg) or code.search(v["u"])]
+    for v in uit.values():
+        v["streng"] = not (any(x in v["org"].lower() for x in wg) or code.search(v["u"]))
+    return list(uit.values())
 
 
 def rijk_detail(w, b, v):
@@ -232,5 +288,5 @@ def rijk_detail(w, b, v):
     return uit
 
 
-WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, rijk=rijk)
-DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, rijk=rijk_detail)
+WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, kaart=kaart, lijst=lijst, rijk=rijk)
+DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, kaart=pagina_detail, lijst=pagina_detail, rijk=rijk_detail)

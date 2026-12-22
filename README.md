@@ -24,6 +24,9 @@ Een werkgever toevoegen kan met één regel als hij een van deze systemen gebrui
 | `workable` | apply.workable.com/**naam** | naam |
 | `recruitee` | **naam**.recruitee.com | naam |
 | `teamtailor`, `personio` | eigen adres | gebruik `url` |
+| `kaart` | site met een sitemap.xml | gebruik `url` van de sitemap en `link` als patroon van een vacatureadres |
+
+Zet er `"streng": true` bij voor werkgevers buiten defensie. Dan komen alleen titels door over crisis, security, geopolitiek of public affairs.
 
 ## Hoe het werkt
 

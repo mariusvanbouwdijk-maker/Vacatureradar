@@ -11,7 +11,7 @@ UIT, VORIG = W / "uit", W / "vorig"
 C, B, F = (json.loads((W / f).read_text("utf-8")) for f in ("instellingen.json", "bronnen.json", "vooruitblik.json"))
 NU = dt.datetime.now(dt.timezone.utc)
 VANDAAG = NU.date().isoformat()
-TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie"}
+TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie", "lokaal": "Gemeente of regio"}
 VERSIE = hashlib.sha1(b"".join((W / "radar" / f).read_bytes() for f in ("tekst.py", "zeef.py", "__main__.py"))).hexdigest()[:8]  # andere regels: alles opnieuw bekijken
 DIENST = re.compile(r"\b(MIVD|AIVD)\b|Militaire Inlichtingen|Algemene Inlichtingen", re.I)
 KORT = [("MIVD", r"MIVD|Militaire Inlichtingen"), ("AIVD", r"AIVD|Algemene Inlichtingen"), ("NCTV", r"NCTV|Terrorismebestrijding"), ("NCSC", r"NCSC|Cyber Security Centrum"),
@@ -42,7 +42,8 @@ def verwerk(b, v, c, w, cache):
         th = zeef.thema(v["t"], "", False, c)
         if not th and not re.search(r"trainee", v["t"], re.I):
             return None, "Ander onderwerp"
-        if b.get("streng") and th not in ("crisis", "security"):
+    if v.get("streng", b.get("streng")):
+        if not zeef.raak_buiten(v["t"], zeef.thema(v["t"], "", dienst, c)):
             return None, "Ander onderwerp"
     i, oud = nr(v["u"]), cache.get(nr(v["u"]))
     if oud and oud.get("ver") == c["_ver"] and oud.get("op", "") > dagen(VANDAAG, -7) and oud.get("t") == v["t"]:
@@ -67,11 +68,27 @@ def maak(b, v, c, rijk, dienst, i):
     rs = tekst.regels(v.get("html", ""))
     alles = " ".join(rs)
     q, eis = tekst.eisen(rs)
-    r = zeef.regio(v.get("p", ""), c["plaatsen_voorkeur"]) or ("ver" if rijk else "")
+    if re.search(r"gebouw|flexibel|thuis|hybride", v.get("p", ""), re.I):
+        v["p"] = b.get("plaats") or "Nederland"
+    if v.get("dl", "") > dagen(VANDAAG, 365):  # sommige sites vullen een datum ver in de toekomst in
+        v["dl"] = ""
+    r = zeef.regio(v.get("p", ""), c["plaatsen_voorkeur"]) or ("ver" if rijk or b["type"] == "lokaal" else "")
     if not r:
         return None, "Buiten Europa"
+    if b["type"] == "lokaal":
+        m = re.search(r"schaal\s*(\d{1,2})\b", alles, re.I)
+        v["sch"] = int(m.group(1)) if m else 0
+        if v["sch"] and v["sch"] not in c["schalen_ophalen"]:
+            return None, "Andere salarisschaal"
+        if re.search(r"-(?!GM)[A-Z]{2,6}(-20\d\d|\d{4})-\d+$", v["u"]):
+            rijk = True
+    if v.get("streng", b.get("streng")):
+        if r == "eu":
+            return None, "Buiten Nederland"
+        if not zeef.raak_buiten(v["t"], zeef.thema(v["t"], "", dienst, c)):
+            return None, "Ander onderwerp"
     trainee = bool(re.search(r"trainee|graduate program", v["t"], re.I))
-    th = zeef.thema(v["t"], alles if rijk else "", dienst, c) or ("pa" if dienst and re.search("accountmanager", v["t"], re.I) else "intel" if dienst else "programma" if trainee else "")
+    th = zeef.thema(v["t"], alles if rijk and not v.get("streng") else "", dienst, c) or ("pa" if dienst and re.search("accountmanager", v["t"], re.I) else "intel" if dienst else "programma" if trainee else "")
     if not th:
         return None, "Ander onderwerp"
     taal = tekst.taal_te_ver(rs, eis or alles[:6000])
@@ -256,11 +273,14 @@ def main():
     stv["goed_op"] = NU.isoformat(timespec="minutes") if stv["ok"] else vorige.get(stv["naam"], {}).get("goed_op", "")
     status.append(stv)
     # dubbele: zelfde titel en werkgever op meerdere plaatsen
-    zien, los = {}, []
-    for v in sorted(vac.values(), key=lambda v: {"pref": 0, "ver": 1, "eu": 2}[v["r"]]):
+    zien, los, codes = {}, [], set()
+    for v in sorted(vac.values(), key=lambda v: (v["bron"] != "Rijksoverheid", {"pref": 0, "ver": 1, "eu": 2}[v["r"]])):
         k = (v["o"], re.sub(r"\W+", "", v["t"].lower()), v["sch"]) + ((v["p"], v["dl"]) if v["sch"] else ())
-        if k in zien:
+        m = re.search(r"-([A-Z]{2,6}(?:-20\d\d|\d{4})-\d+)$", v["u"])  # dezelfde vacature staat op meer overheidssites
+        if k in zien or m and m.group(1) in codes:
             continue
+        if m:
+            codes.add(m.group(1))
         zien[k] = v
         if v["dl"] and v["dl"] < VANDAAG:
             arch.setdefault(v["id"], {**v, "dicht": v["dl"]})

@@ -28,9 +28,9 @@ const lees = k => bak('readonly', s => s.get(k)), schrijf = (k, v) => bak('readw
 let X = null, key = null, zout = '', rondes = 6e5, V = [], sinds = 0;
 let mijn = { v: 1, m: {}, set: {}, log: [], wk: {} };
 let tab = 'vacatures', q = '', nu = null, laatste = null, F = {}, sort = 'nw', oudPak = null, keuze = null, OV = null, klaarVoor = null;
-const SU = 'Start-up of scale-up', GR = 'Groot defensiebedrijf', KI = 'Kennisinstituut', VI = 'Bedrijf buiten defensie', OVH = 'Overheid', ID = 'Inlichtingendienst';
-const SOORT = { [SU]: 0, [GR]: 1, [KI]: 1, [VI]: 1, [OVH]: 2, [ID]: 3 };
-const TYW = { [SU]: 1, [GR]: 1, [KI]: .7, [VI]: .5, [ID]: .6, [OVH]: .5 };
+const SU = 'Start-up of scale-up', GR = 'Groot defensiebedrijf', KI = 'Kennisinstituut', VI = 'Bedrijf buiten defensie', OVH = 'Overheid', ID = 'Inlichtingendienst', LO = 'Gemeente of regio';
+const SOORT = { [SU]: 0, [GR]: 1, [KI]: 1, [VI]: 1, [OVH]: 2, [LO]: 2, [ID]: 3 };
+const TYW = { [SU]: 1, [GR]: 1, [KI]: .7, [VI]: .5, [ID]: .6, [OVH]: .5, [LO]: .5 };
 const KLEUR = { intel: ['#e9e3fb', '#4b2fa0'], beleid: ['#dcebfd', '#0b4a94'], crisis: ['#fde3dc', '#9a3412'], programma: ['#daf3e3', '#14603a'], product: ['#d8f3f4', '#0b5a63'], pa: ['#fdf0cf', '#7a5200'], security: ['#e5e8ee', '#344054'], handel: ['#f9e2ef', '#96205f'], markt: ['#e8f0d2', '#4d5b10'], sales: ['#ffe6cc', '#8a4100'] };
 const EX = { laag: [1, 'Gevraagde ervaring is haalbaar', 1], onbekend: [.6, '', 1], mits: [.5, 'Vraagt 3 jaar, minder is bespreekbaar', 0], boven: [.2, 'Vraagt meer ervaring dan je hebt', 0], ruim: [0, 'Vraagt veel ervaring', 0] };
 const WL = { th: 'Onderwerp', e: 'Private defensie boven overheid', x: 'Haalbare ervaring', r: 'Regio', p: 'Met mensen werken', c: 'Uitzicht op vast' };
@@ -139,7 +139,7 @@ function startVan(v) {
   if (!m || i < 0) return ['Niet genoemd', 0]; const s = m[2] + '-' + String(i + 1).padStart(2, '0'), [a, b] = X.std.start; return s < a ? ['Begint te vroeg', -1] : s > b ? ['Begint later', 0] : ['Past in je periode', 1];
 }
 function gegevens() {
-  V = X.vac.map(v => ({ ...v, werk: v.lane === 'mens' ? 'Met mensen' : 'Analyse', kans: EX[v.exp][2] ? 'Haalbaar' : 'Net boven mijn niveau', land: v.r === 'eu' ? 'Rest van Europa' : 'Nederland', thn: TN(v.th), st: startVan(v), begin: startVan(v)[0], soort: v.tr ? 'Traineeship' : v.ty === OVH || v.ty === ID ? 'Baan bij de overheid' : 'Baan bij een bedrijf' }));
+  V = X.vac.map(v => ({ ...v, werk: v.lane === 'mens' ? 'Met mensen' : 'Analyse', kans: EX[v.exp][2] ? 'Haalbaar' : 'Net boven mijn niveau', land: v.r === 'eu' ? 'Rest van Europa' : 'Nederland', thn: TN(v.th), st: startVan(v), begin: startVan(v)[0], soort: v.tr ? 'Traineeship' : v.ty === OVH || v.ty === LO || v.ty === ID ? 'Baan bij de overheid' : 'Baan bij een bedrijf' }));
 }
 /* ---------- score ---------- */
 const woorden = k => String(G(k) || '').toLowerCase().split(',').map(x => x.trim()).filter(x => x.length > 1);
@@ -159,7 +159,7 @@ function score(v, uitleg) {
 }
 const mee = v => (!v.sch || G('sch.' + v.sch)) && !G('uit.' + v.o) && !woorden('woord').some(x => (v.t + ' ' + v.o).toLowerCase().includes(x)) && !(v.r === 'eu' && score(v) < G('eu'));
 const levend = v => mee(v) && !M(v.id).g && !(v.dl && dagen(v.dl) < 0), basis = () => V.filter(levend);
-const FG = [['begin', 'Start', ['Past in je periode', 'Begint te vroeg', 'Begint later', 'Niet genoemd']], ['ty', 'Werkgever', [SU, GR, KI, VI, OVH, ID]], ['soort', 'Soort baan', ['Traineeship', 'Baan bij een bedrijf', 'Baan bij de overheid']], ['werk', 'Soort werk', ['Met mensen', 'Analyse']], ['kans', 'Haalbaarheid', ['Haalbaar', 'Net boven mijn niveau']], ['land', 'Plaats', ['Nederland', 'Rest van Europa']], ['thn', 'Onderwerp', null]];
+const FG = [['begin', 'Start', ['Past in je periode', 'Begint te vroeg', 'Begint later', 'Niet genoemd']], ['ty', 'Werkgever', [SU, GR, KI, VI, OVH, LO, ID]], ['soort', 'Soort baan', ['Traineeship', 'Baan bij een bedrijf', 'Baan bij de overheid']], ['werk', 'Soort werk', ['Met mensen', 'Analyse']], ['kans', 'Haalbaarheid', ['Haalbaar', 'Net boven mijn niveau']], ['land', 'Plaats', ['Nederland', 'Rest van Europa']], ['thn', 'Onderwerp', null]];
 const bewaarde = () => Object.entries(mijn.m).filter(([, x]) => x.s && !x.g).map(([id, x]) => V.find(v => v.id === id) || { id, ...x.i, s: 'Deze vacature staat niet meer online. Je notities blijven hier staan.', weg: 1, q: [], thn: TN(x.i.th), st: ['', 0], begin: '', c: null, ct: '', sal: '', h: '', dl: '', post: '', eerst: '' });
 function lijstNu() {
   const a = tab === 'bewaard' ? bewaarde() : basis().filter(v => (!F.nieuw || isNieuw(v)) && FG.every(([k]) => !(F[k] || []).length || F[k].includes(v[k])) && (!q || (v.t + ' ' + v.o + ' ' + v.p + ' ' + v.thn).toLowerCase().includes(q)));
@@ -195,7 +195,7 @@ function filters() {
   $('filters').innerHTML = '<div class="fh"><h3>Filters</h3>' + (n ? `<button type="button" class="pill" id="wis">Wis ${n}</button>` : '') + '</div>' + FG.map(([k, t, o]) => { const r = (o || Object.values(X.onderwerpen).map(x => x[0])).map(x => { const m = c(k, x), on = (F[k] || []).includes(x); return m || on ? `<label class="ck"><input type="checkbox" data-f="${k}" value="${esc(x)}"${on ? ' checked' : ''}>${esc(x)}<span>${m}</span></label>` : '' }).join(''); return r ? `<fieldset><legend>${t}</legend>${r}</fieldset>` : '' }).join('') + `<button type="button" class="pill p done" id="klaar">Toon ${lijstNu().length} vacatures</button>`;
   $('b-f').textContent = n ? 'Filter ' + n : 'Filter';
   const nw = a.filter(isNieuw).length;
-  $('chips').innerHTML = [['', 'Alles', a.length], ...(nw ? [['nieuw', 'Nieuw', nw]] : []), [SU, 'Start-ups en scale-ups'], [GR, 'Grote bedrijven'], [KI, 'Kennisinstituten'], [OVH, 'Overheid'], [ID, 'Inlichtingendienst']].filter(([v, , x]) => x !== undefined || c('ty', v)).map(([v, t, x]) => `<button type="button" class="pill" data-c="${v}" aria-pressed="${v === 'nieuw' ? !!F.nieuw : v ? (F.ty || []).includes(v) : !(F.ty || []).length && !F.nieuw}">${t}<small>${x ?? c('ty', v)}</small></button>`).join('');
+  $('chips').innerHTML = [['', 'Alles', a.length], ...(nw ? [['nieuw', 'Nieuw', nw]] : []), [SU, 'Start-ups en scale-ups'], [GR, 'Grote bedrijven'], [KI, 'Kennisinstituten'], [VI, 'Buiten defensie'], [OVH, 'Overheid'], [LO, 'Gemeenten en regio\'s'], [ID, 'Inlichtingendienst']].filter(([v, , x]) => x !== undefined || c('ty', v)).map(([v, t, x]) => `<button type="button" class="pill" data-c="${v}" aria-pressed="${v === 'nieuw' ? !!F.nieuw : v ? (F.ty || []).includes(v) : !(F.ty || []).length && !F.nieuw}">${t}<small>${x ?? c('ty', v)}</small></button>`).join('');
 }
 function lijst() {
   const a = lijstNu(), sv = tab === 'bewaard'; $('chips').hidden = $('filters').hidden = sv; document.querySelector('.bar').hidden = sv; document.querySelector('.cols').style.display = sv ? 'block' : '';
@@ -297,7 +297,7 @@ function verslag() {
 /* ---------- aanpassen ---------- */
 const schuif = (k, t, n, max, stap, f = x => x) => `<label class="sl">${esc(t)}<b data-o="${esc(k)}">${f(n)}</b><input type="range" data-s="${esc(k)}" min="0" max="${max}" step="${stap}" value="${n}"></label>`;
 function cfg() {
-  const em = [...new Set([...V.filter(v => !stil(v)).map(v => v.o), ...X.bronnen.filter(b => !['rijk'].includes(b.type)).map(b => b.naam), ...Object.keys(mijn.set).filter(k => k.startsWith('uit.')).map(k => k.slice(4))])].sort((a, b) => a.localeCompare(b, 'nl')), eu = V.filter(v => v.r === 'eu' && score(v) < G('eu')).length, k = (o, a) => `<button type="button" class="pill" data-z="${esc(JSON.stringify(o))}" aria-pressed="${a}">`;
+  const em = [...new Set([...V.filter(v => !stil(v)).map(v => v.o), ...X.bronnen.filter(b => !['rijk', 'lokaal'].includes(b.type)).map(b => b.naam), ...Object.keys(mijn.set).filter(k => k.startsWith('uit.')).map(k => k.slice(4))])].sort((a, b) => a.localeCompare(b, 'nl')), eu = V.filter(v => v.r === 'eu' && score(v) < G('eu')).length, k = (o, a) => `<button type="button" class="pill" data-z="${esc(JSON.stringify(o))}" aria-pressed="${a}">`;
   $('cfg').innerHTML = `<div class="dt"><button type="button" class="pill x" data-close>Klaar</button><div><h2>Aanpassen</h2><p>Scores en radar rekenen direct mee. In de Weekcheck kun je elke wijziging terugdraaien.</p></div>
  <div><h3>Wat weegt zwaar?</h3>${Object.entries(WL).map(([w, t]) => schuif('w.' + w, t, G('w.' + w), 50, 5)).join('')}</div>
  <div><h3>Onderwerpen</h3>${Object.keys(X.onderwerpen).map(w => schuif('th.' + w, TN(w), Math.round(G('th.' + w) * 100), 100, 5)).join('')}</div>

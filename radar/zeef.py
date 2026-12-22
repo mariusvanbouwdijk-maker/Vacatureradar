@@ -1,7 +1,7 @@
 """Bepaalt per vacature of hij meedoet, welk onderwerp erbij hoort en waar hij zit."""
 import re
 
-NL = "netherlands|nederland|holland|amsterdam|den haag|the hague|'s-gravenhage|rijswijk|delft|rotterdam|schiedam|zoetermeer|leiden|katwijk|noordwijk|utrecht|amersfoort|soesterberg|hengelo|enschede|eindhoven|veldhoven|huizen|hilversum|hoofddorp|schiphol|haarlem|diemen|duivendrecht|gorinchem|vlissingen|den helder|tiel|breda|tilburg|arnhem|nijmegen|apeldoorn|groningen|marknesse|petten|alkmaar|almere|zwolle|deventer|maastricht|'s-hertogenbosch|den bosch|dordrecht|woerden|ede\\b|huis ter heide|bunnik|nieuw-vennep|maasland|voorburg|gouda|leeuwarden|soest\\b|oirschot|volkel|gilze|steenwijk|harderwijk|ypenburg"
+NL = "netherlands|nederland|holland|amsterdam|den haag|the hague|'s-gravenhage|rijswijk|delft|rotterdam|schiedam|zoetermeer|leiden|katwijk|noordwijk|utrecht|amersfoort|soesterberg|hengelo|enschede|eindhoven|veldhoven|huizen|hilversum|hoofddorp|schiphol|haarlem|diemen|duivendrecht|gorinchem|vlissingen|den helder|tiel|breda|tilburg|arnhem|nijmegen|apeldoorn|groningen|marknesse|petten|alkmaar|almere|zwolle|deventer|maastricht|'s-hertogenbosch|den bosch|dordrecht|woerden|ede\\b|huis ter heide|bunnik|nieuw-vennep|maasland|voorburg|gouda|leeuwarden|soest\\b|oirschot|volkel|gilze|steenwijk|harderwijk|ypenburg|eemshaven|delfzijl|assen\\b|emmen\\b|heerlen|venlo|roermond|helmond|roosendaal|bergen op zoom|middelburg|terneuzen|zaandam|zaanstad|purmerend|hoorn\\b|lelystad|veenendaal|nieuwegein|houten\\b|zeist|capelle aan|vlaardingen|barendrecht|ridderkerk|ijmuiden|velsen|beverwijk|heerenveen|drachten|maasvlakte|nieuwegein"
 EU = "belgi|brussel|bruxelles|antwerp|ghent|leuven|germany|deutschland|duitsland|berlin|berlijn|munich|münchen|hamburg|bonn|cologne|köln|frankfurt|stuttgart|ulm|bremen|france|paris|toulouse|united kingdom|\\buk\\b|england|london|bristol|farnborough|oxford|cambridge, uk|scotland|edinburgh|ireland|dublin|denmark|copenhagen|aarhus|sweden|stockholm|gothenburg|norway|oslo|kongsberg|finland|helsinki|estonia|tallinn|latvia|riga|lithuania|vilnius|poland|warsaw|warszawa|kraków|krakow|czech|prague|slovak|austria|vienna|wien|switzerland|zurich|zürich|bern\\b|geneva|spain|madrid|barcelona|portugal|lisbon|italy|rome|milan|greece|athens|romania|bucharest|bulgaria|hungary|budapest|luxembourg|ukraine|kyiv|\\beurope\\b|\\beu\\b"
 NL, EU = re.compile(NL, re.I), re.compile(EU, re.I)
 _nl2 = re.compile(r"(?:^|[,;(]\s*)(?:NL|NLD)\b")
@@ -80,6 +80,8 @@ def thema(titel, tekst, dienst, c):
         return "handel"
     if raak:
         k = max(raak, key=lambda k: (k != "programma", c["onderwerpen"][k]["waarde"]))
+        if "crisis" in raak and k == "beleid":
+            return "crisis"
         if dienst and k == "beleid" and re.search(r"analyse|weging|inlichting|osint", l):
             return "intel"
         return k
@@ -98,3 +100,12 @@ def baan(titel, th):
     if th == "intel":
         return "mens" if re.search(r"project|programma|programme|account|manager|liaison|bureauhoofd|adviseur", titel, re.I) else "analyse"
     return "analyse" if re.search(r"analist|analyst|analyse|onderzoeker|researcher", titel, re.I) else "mens"
+
+
+STRENG = {"crisis": r"", "security": r"", "intel": r"threat|security|risk|geopolit|osint|inlichting|dreiging|intelligence (analyst|officer|specialist|advis)|strategisch analist",
+          "pa": r"public affairs|government|overheid|geopolit|external affairs", "beleid": r"veiligheid|weerba|geopolit|crisis|openbare orde|ondermijn|dreiging|security"}
+
+
+def raak_buiten(titel, th):
+    """Buiten defensie telt alleen een titel die duidelijk over crisis, veiligheid of geopolitiek gaat."""
+    return th in STRENG and re.search(STRENG[th], titel, re.I) is not None

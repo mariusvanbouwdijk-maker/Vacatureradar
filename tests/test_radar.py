@@ -39,4 +39,13 @@ except SystemExit: pass
 for x, y in (("5+ years in radar", 5), ("minimaal twee jaar werkervaring", 2), ("de afgelopen 8 jaar in Nederland gewoond", None)): assert (tekst.jaren(x, True) or [None])[0] == y, x
 assert tekst.taal_te_ver([], "Fluent English and German") and not tekst.taal_te_ver([], "Fluent English, German is a plus")
 assert zeef.regio("Berlin, Germany", ["delft"]) == "eu" and zeef.regio("Austin, TX", ["delft"]) == ""
+from radar import bronnen
+C = json.loads((m.W / "instellingen.json").read_text("utf-8"))
+class Nep:
+    P = {"https://k/s.xml": "<sitemapindex><loc>https://k/a.xml</loc></sitemapindex>", "https://k/a.xml": "<loc>https://k/job/Rotterdam-Crisis-Manager-ZH-3072-AP/136/</loc><loc>https://k/over-ons</loc><loc>https://k/job/adviseur-crisisbeheersing-DEF-2026-12</loc>"}
+    def haal(self, u, **k): return type("A", (), {"text": self.P[u]})()
+r = bronnen.kaart(Nep(), {"url": "https://k/s.xml", "link": "/job/", "verzamel": True}, C)
+assert [x["t"] for x in r] == ["Rotterdam Crisis Manager", "adviseur crisisbeheersing"] and r[1]["streng"] is False, r
+for t, ja in (("Adviseur crisisbeheersing", 1), ("Beleidsadviseur parkeren", 0), ("Marketing Intelligence Analyst", 0), ("Geopolitical Risk Analyst", 1), ("Partnerships Manager", 0), ("Adviseur openbare orde en veiligheid", 1), ("Information Security Officer", 1), ("Projectleider riolering", 0)):
+    assert zeef.raak_buiten(t, zeef.thema(t, "", False, C)) == bool(ja), t
 print("alles goed")
