@@ -218,6 +218,7 @@ function meldingen() {
   const k = X.bronnen.filter(b => !b.ok && !(Date.now() - Date.parse(b.goed_op) < 30 * 36e5)), u = (Date.now() - Date.parse(X.tijd)) / 36e5, r = [];
   if (u > 30) r.push(['', `De radar heeft sinds ${nl(X.tijd)} niet gezocht. Open Meer en klik op Zoek nu opnieuw.`, '#meer', 'Naar Meer']);
   if (k.length) r.push(['', `${mv(k.length, 'bron werkt', 'bronnen werken')} niet, dus je mist daar mogelijk vacatures.`, '#meer', 'Bekijk welke']);
+  for (const x of X.vooruit.straks) if (x.gewijzigd && dagen(x.gewijzigd) >= -14) r.push(['warn2', `Pagina aangepast op ${nl(x.gewijzigd)}: ${x.titel}.`, x.url, 'Bekijk']);
   for (const x of X.vooruit.straks) if (isOpen(x)) r.push(['warn2', `Nu open: ${x.titel}${x.tot ? ', tot ' + nl(x.tot) : ''}.`, '#vooruitblik', 'Bekijk']);
   if (oudPak) r.push(['warn2', 'Je bewaarde vacatures horen nog bij je vorige wachtwoord.', '#oud', 'Haal ze over']);
   if (sync === 'mis') r.push(['warn2', $('b-sync').title + '.', '#meer', 'Naar Meer']);

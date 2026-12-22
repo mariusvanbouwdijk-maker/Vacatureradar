@@ -6,9 +6,10 @@
       "jaar": "",
       "vanaf": "",
       "titel": "Officier Inlichtingen en Veiligheid, Marine",
-      "tekst": "Militaire functie in Den Helder.",
-      "let_op": "Op de pagina kun je je aanmelden voor een bericht.",
-      "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644"
+      "tekst": "Militaire functie op de marinebasis in Den Helder: inlichtingen verzamelen, duiden en briefen voor de operaties van de Marine. Begint met 9 à 10 weken militaire opleiding en twee inlichtingenopleidingen.",
+      "let_op": "Vraagt onder meer een master Safety & Security, Internationale Betrekkingen of Cybersecurity; Spaans is een pré. De pagina zegt niet of je nu kunt solliciteren, dus de radar meldt het als de tekst verandert.",
+      "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644",
+      "volg": "tekst"
     },
     {
       "wanneer": "Voorjaar",
@@ -145,13 +146,11 @@
     "functies_lijst": "https://werkenbijdefensie.nl/sitemap-vacancies.xml",
     "functies": [
       "officier-inlichtingen",
-      "officier-cyber",
       "reservist-open-source",
       "reservist-politics",
       "reservist-economy",
       "reservist-officier-social",
       "reservist-deployment",
-      "cyberreservist",
       "reservist-inlichtingen",
       "korte-officiersopleiding"
     ],

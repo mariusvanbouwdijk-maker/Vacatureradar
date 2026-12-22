@@ -73,6 +73,7 @@ for titel, soort, ja in (("Business Developer", "schaal", 1), ("Account Manager 
 b = {"naam": "Proef", "type": "schaal", "kort": "P", "via": "nep"}
 assert [(m.maak(b, {"t": "Business Developer", "p": p, "u": "https://x/" + p, "html": HTML}, C, False, False, "x")[0] or {}).get("r") for p in ("Amsterdam", "Delft", "Eindhoven, Netherlands", "Groningen, Netherlands", "Maastricht, Netherlands", "Groningen or Amsterdam")] == ["ams", "pref", "ver", None, None, "ams"]
 assert tekst.ervaring("Manager", "Minimaal 3 jaar werkervaring", "")[0] == "drie" and tekst.ervaring("Manager", "Minimaal 4 jaar werkervaring", "")[0] == "boven"
+assert m.paginatekst('<script>{"menu":{"description":"kort"},"description":"\\u003Cp\\u003ESolliciteren is \\u0022nu\\u0022 mogelijk\\u003C\\/p\\u003E"}</script>') == ['Solliciteren is "nu" mogelijk']
 import re
 wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
 assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "alleen Defensie en de diensten"

@@ -1,5 +1,5 @@
 """Startpunt: python -m radar. Haalt alle bronnen op, zeeft, versleutelt en zet het resultaat klaar voor de website."""
-import datetime as dt, hashlib, json, os, re, sys, traceback
+import datetime as dt, hashlib, html, json, os, re, sys, traceback
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -216,6 +216,13 @@ def naam_uit(u):
     return t[:1].upper() + t[1:]
 
 
+def paginatekst(h):
+    """werkenbijdefensie.nl bouwt de pagina in de browser op; de tekst zelf zit als gegevens in de broncode."""
+    stuk = max(re.findall(r'"description"\s*:\s*"((?:[^"\\]|\\.)*)"', h), key=len, default="")
+    t = html.unescape(json.loads(f'"{stuk}"', strict=False))
+    return tekst.regels(t)
+
+
 def vooruit(w, oud):
     """Werkt de data van programma's bij en volgt nieuwe functies en events van Defensie."""
     st = {"naam": "Vooruitblik en events", "type": "rijk", "ok": True, "gelezen": 0, "past": 0, "melding": ""}
@@ -235,7 +242,20 @@ def vooruit(w, oud):
             x["regel"] = r[:180]
             if len(d) == 2 and d[1] >= VANDAAG:
                 x.update(vanaf=d[0], tot=d[1], wanneer=f"{int(d[0][8:])} {tekst.MND[int(d[0][5:7]) - 1]}", jaar=d[0][:4])
-        if volg:
+        if volg == "tekst":  # deze pagina zegt nergens los of hij open is, dus meldt de radar elke wijziging in de tekst
+            vorig = next((y for y in (oud.get("vooruit") or {}).get("straks", []) if y["url"] == x["url"]), {})
+            x.update({k: vorig[k] for k in ("merk", "gewijzigd", "regel") if k in vorig})
+            try:
+                t = paginatekst(w.haal(x["url"]).text)
+                if len(" ".join(t)) < 300:
+                    raise RuntimeError("geen tekst gevonden")
+                st["gelezen"] += 1
+                merk = hashlib.sha1(" ".join(t).encode()).hexdigest()[:12]
+                x["gewijzigd"] = VANDAAG if vorig.get("merk") and vorig["merk"] != merk else vorig.get("gewijzigd", "")
+                x["merk"], x["regel"] = merk, next((z[:180] for z in t if re.search(r"solliciteren is|sollicit\w+ (?:kan|tot|voor|vanaf)|inschrijv|infodag|vacature is|start(?:datum)? (?:van de )?opleiding", z, re.I)), "")
+            except Exception:
+                fout.append(x["titel"])
+        elif volg:
             try:
                 t = " ".join(tekst.regels(w.haal(x["url"]).text))
                 st["gelezen"] += 1
