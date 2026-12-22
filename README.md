@@ -14,6 +14,16 @@ Voor grotere veranderingen pas je een van deze bestanden aan. Klik in GitHub op 
 | `bronnen.json` | Welke werkgevers de radar leest. Met `"aan": false` zet je er een uit |
 | `vooruitblik.json` | Programma's die later opengaan, events en open sollicitaties |
 
+Handige knoppen in `instellingen.json`:
+
+| Regel | Wat het doet |
+| --- | --- |
+| `onderwerpen` → `waarde` | Van 0 tot 1: hoe hoog een onderwerp op de lijst komt |
+| `titel_regels` | Titels met een patroon weglaten bij de overheid (`reden`) of naar een ander onderwerp verplaatsen (`naar`) |
+| `beleid_alleen_met` | Beleidsbanen komen alleen door als de titel of de taken hierover gaan |
+| `zware_functies` | Banen die 3 jaar ervaring of meer vragen: `privaat`, `alles` of `nergens` |
+| `buitenland_vanaf`, `buitenland_max`, `buitenland_aftrek`, `aftrek_vk` | Hoe streng de radar is buiten Nederland |
+
 Een werkgever toevoegen kan met één regel als hij een van deze systemen gebruikt:
 
 | `via` | Herken je aan | `code` |

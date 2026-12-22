@@ -152,7 +152,7 @@ def pagina_detail(w, b, v):
     d, h1 = _ld(s), s.find("h1")
     uit = {"html": d.get("description") if len(d.get("description") or "") > 400 else str(s.find("main") or s.find("article") or s.body or "")}
     t = d.get("title") or (h1.get_text(" ", strip=True) if h1 else "")
-    if 5 < len(t) < 140:
+    if 5 < len(t) < 140 and t.lower() != b["naam"].lower():
         uit["t"] = t
     l = d.get("jobLocation")
     l = l[0] if isinstance(l, list) and l else l

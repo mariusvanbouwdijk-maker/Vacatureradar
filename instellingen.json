@@ -1,7 +1,7 @@
 {
   "_uitleg": "Hier stuur je de radar bij. 'waarde' loopt van 0 tot 1: hoe hoger, hoe beter het onderwerp scoort. Woorden zijn hoofdletterongevoelig.",
   "gewichten": {
-    "th": 25,
+    "th": 35,
     "e": 25,
     "x": 25,
     "r": 10,
@@ -18,8 +18,8 @@
     11,
     12
   ],
-  "buitenland_vanaf": 60,
-  "aftrek_techniek": 8,
+  "buitenland_vanaf": 70,
+  "aftrek_techniek": 20,
   "bonus_traineeship": 10,
   "max_jaren": 4,
   "onderwerpen": {
@@ -67,7 +67,7 @@
     },
     "crisis": {
       "naam": "Crisis en continuïteit",
-      "waarde": 0.8,
+      "waarde": 0.9,
       "woorden": [
         "crisismanage",
         "crisisbeheers",
@@ -98,7 +98,7 @@
     },
     "programma": {
       "naam": "Programma en innovatie",
-      "waarde": 0.75,
+      "waarde": 0.9,
       "woorden": [
         "programme manager",
         "program manager",
@@ -115,32 +115,22 @@
         "project lead",
         "pmo",
         "programme associate",
-        "business operations",
         "chief of staff",
-        "operations associate",
         "founders associate",
         "founder's associate",
         "strategy associate",
-        "strategy & operations",
         "program associate",
         "programmacoördinator",
         "projectcoördinator",
         "programmasecretaris",
         "project management",
         "programme management",
-        "program management",
-        "proposal manager",
-        "operational manager",
-        "operations manager",
-        "grant proposal",
-        "proposal writer",
-        "training consultant",
-        "grant manager"
+        "program management"
       ]
     },
     "product": {
       "naam": "Product",
-      "waarde": 0.7,
+      "waarde": 0.8,
       "woorden": [
         "product specialist",
         "product manager",
@@ -171,7 +161,7 @@
     },
     "security": {
       "naam": "Security",
-      "waarde": 0.6,
+      "waarde": 0.8,
       "woorden": [
         "security officer",
         "security adviseur",
@@ -201,7 +191,7 @@
     },
     "handel": {
       "naam": "Exportregels en compliance",
-      "waarde": 0.55,
+      "waarde": 0.8,
       "woorden": [
         "trade compliance",
         "export control",
@@ -227,12 +217,33 @@
     },
     "sales": {
       "naam": "Verkoopondersteuning",
-      "waarde": 0.3,
+      "waarde": 0,
       "woorden": [
         "sales enablement",
         "sales support",
         "sales operations"
       ]
+    },
+    "operatie": {
+      "naam": "Operations, toezicht en subsidies",
+      "waarde": 0.2,
+      "woorden": [
+        "operational manager",
+        "operations manager",
+        "grant proposal",
+        "proposal writer",
+        "training consultant",
+        "grant manager",
+        "proposal manager",
+        "business operations",
+        "operations associate",
+        "strategy & operations"
+      ]
+    },
+    "infosec": {
+      "naam": "Informatiebeveiliging",
+      "waarde": 0.5,
+      "woorden": []
     }
   },
   "titel_weg": {
@@ -525,5 +536,26 @@
   "start": [
     "2027-07",
     "2027-10"
-  ]
+  ],
+  "buitenland_aftrek": 10,
+  "buitenland_max": 6,
+  "zware_functies": "privaat",
+  "titel_regels": [
+    {
+      "reden": "Informatiebeveiliging buiten defensie",
+      "titel": "information security|informatiebeveilig|informatieveilig|informatie beveiliging|\\bciso\\b|\\bensia\\b",
+      "alleen_overheid": true,
+      "behalve": "defensie|marechaussee|luchtmacht|landmacht|MIVD|AIVD|NCSC|NCTV"
+    },
+    {
+      "titel": "information security|informatiebeveilig|informatieveilig|informatie beveiliging|\\bciso\\b|\\bensia\\b",
+      "naar": "infosec"
+    },
+    {
+      "titel": "toezicht|inspecteur|site security manager",
+      "naar": "operatie"
+    }
+  ],
+  "beleid_alleen_met": "\\boperaties\\b|\\boperations\\b|operationele (?:inzet|planning|plannen|aansturing)|militaire (?:operatie|inzet|plan|missie)|planvorming|defensieplan|inlichting|\\bintelligence\\b|geopoliti|\\bNAVO\\b|\\bNATO\\b|\\bmissies\\b|internationale veiligheid|international security|hybride (?:dreiging|oorlog)|statelijke (?:dreiging|actor)",
+  "aftrek_vk": 10
 }

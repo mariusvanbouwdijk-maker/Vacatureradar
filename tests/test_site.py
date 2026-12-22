@@ -10,7 +10,7 @@ staat = json.loads(Path(sys.argv[1]).read_text())
 C = json.loads((W / "instellingen.json").read_text())
 B = json.loads((W / "bronnen.json").read_text())["bronnen"]
 staat.pop("alle_weg", None)
-staat.update(std={k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start")}, repo="test/radar", token="nep", zelf=[[b["naam"], b["zelf"]] for b in B if b.get("zelf")])
+staat.update(std={k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies")}, repo="test/radar", token="nep", zelf=[[b["naam"], b["zelf"]] for b in B if b.get("zelf")])
 staat["bijna"] = [x if len(x) > 3 else [*x, "https://example.org"] for x in staat["bijna"]]
 staat["bronnen"][0].update(ok=False, melding="test: <b>niet</b> bereikbaar")
 www = Path(tempfile.mkdtemp()) / "www"

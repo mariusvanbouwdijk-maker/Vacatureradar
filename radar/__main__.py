@@ -1,5 +1,6 @@
 """Startpunt: python -m radar. Haalt alle bronnen op, zeeft, versleutelt en zet het resultaat klaar voor de website."""
 import datetime as dt, hashlib, json, os, re, sys, traceback
+import requests
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from . import slot, tekst, zeef
@@ -11,12 +12,14 @@ UIT, VORIG = W / "uit", W / "vorig"
 C, B, F = (json.loads((W / f).read_text("utf-8")) for f in ("instellingen.json", "bronnen.json", "vooruitblik.json"))
 NU = dt.datetime.now(dt.timezone.utc)
 VANDAAG = NU.date().isoformat()
-TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie", "lokaal": "Gemeente of regio"}
+TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie", "lokaal": "Regionale overheid"}
 VERSIE = hashlib.sha1(b"".join((W / "radar" / f).read_bytes() for f in ("tekst.py", "zeef.py", "__main__.py"))).hexdigest()[:8]  # andere regels: alles opnieuw bekijken
 DIENST = re.compile(r"\b(MIVD|AIVD)\b|Militaire Inlichtingen|Algemene Inlichtingen", re.I)
 KORT = [("MIVD", r"MIVD|Militaire Inlichtingen"), ("AIVD", r"AIVD|Algemene Inlichtingen"), ("NCTV", r"NCTV|Terrorismebestrijding"), ("NCSC", r"NCSC|Cyber Security Centrum"),
         ("DICTU", r"DICTU"), ("RDI", r"RDI\b|Digitale Infrastructuur"), ("BZ", r"Buitenlandse Zaken"), ("KMar", r"Marechaussee"), ("KW", r"Kustwacht"), ("JenV", r"Justitie en Veiligheid"),
         ("IenW", r"Infrastructuur en Waterstaat"), ("DEF", r"Defensie|DEF-")]
+
+ONDERDEEL = {"KLU": "Luchtmacht, Defensie", "KL": "Landmacht, Defensie", "CLAS": "Landmacht, Defensie", "KM": "Marine, Defensie", "CZSK": "Marine, Defensie", "KMAR": "Koninklijke Marechaussee, Defensie", "DOSCO": "Defensie", "DOSC": "Defensie", "COMMIT": "Defensie", "DMO": "Defensie", "BS": "Defensie", "DEF": "Defensie"}
 
 
 def dagen(iso, n):
@@ -61,6 +64,14 @@ def verwerk(b, v, c, w, cache):
     return n, reden
 
 
+def beleid_raak(patroon, titel, rs):
+    """Een beleidsbaan telt als de titel het zegt, of als de taakomschrijving er minstens twee keer verschillend over gaat."""
+    if re.search(patroon + "|crisis", titel, re.I):
+        return True
+    rol = " ".join(tekst._blok(rs, tekst.ROL) or rs[:40])[:3500]
+    return len({x.lower() for x in re.findall(patroon, rol, re.I)}) >= 2
+
+
 def maak(b, v, c, rijk, dienst, i):
     reden = zeef.titel_weg(v["t"], c)
     if reden:
@@ -80,8 +91,10 @@ def maak(b, v, c, rijk, dienst, i):
         v["sch"] = int(m.group(1)) if m else 0
         if v["sch"] and v["sch"] not in c["schalen_ophalen"]:
             return None, "Andere salarisschaal"
-        if re.search(r"-(?!GM)[A-Z]{2,6}(-20\d\d|\d{4})-\d+$", v["u"]):
+        code = re.search(r"-(?!GM)([A-Z]{2,6})(?:-20\d\d|\d{4})-\d+$", v["u"])
+        if code:
             rijk = True
+            v["org"] = v.get("org") or ONDERDEEL.get(code[1], "")
     if v.get("streng", b.get("streng")):
         if r == "eu":
             return None, "Buiten Nederland"
@@ -91,6 +104,15 @@ def maak(b, v, c, rijk, dienst, i):
     th = zeef.thema(v["t"], alles if rijk and not v.get("streng") else "", dienst, c) or ("pa" if dienst and re.search("accountmanager", v["t"], re.I) else "intel" if dienst else "programma" if trainee else "")
     if not th:
         return None, "Ander onderwerp"
+    for g in c.get("titel_regels", []):
+        if not re.search(g["titel"], v["t"], re.I):
+            continue
+        if "naar" in g:
+            th = th if dienst else g["naar"]
+        elif (not g.get("alleen_overheid") or rijk or b["type"] == "lokaal") and not re.search(g["behalve"], v.get("org", "") + " " + v["u"], re.I):
+            return None, g["reden"]
+    if (th == "beleid" or re.search(r"beleid|policy", v["t"], re.I)) and not dienst and c.get("beleid_alleen_met") and not beleid_raak(c["beleid_alleen_met"], v["t"], rs):
+        return None, "Beleid zonder link met operaties, inlichtingen of geopolitiek"
     taal = tekst.taal_te_ver(rs, eis or alles[:6000])
     if taal:
         return None, taal
@@ -112,10 +134,22 @@ def maak(b, v, c, rijk, dienst, i):
     begin = tekst.start(alles)
     if begin and tekst.datum(begin) == v.get("dl"):
         begin = ""
-    return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Overheid" if rijk else TYPE[b["type"]], "t": zeef.titel_net(v["t"]), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
+    return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Ministerie van Defensie" if rijk and re.search(r"Defensie|Marechaussee|Kustwacht|MINDEF", org, re.I) else "Overheid" if rijk else TYPE[b["type"]], "t": zeef.titel_net(v["t"]), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
             "lane": zeef.baan(v["t"], th), "th": th, "exp": exp, "jr": jr, "ex": ex, "tech": tekst.technisch(eis), "sch": v.get("sch") or 0,
             "sal": v.get("sal") or tekst.salaris(alles), "h": v.get("h", ""), "c": ct_c, "ct": (v.get("ct") if rijk else "") or ct, "post": v["post"] if v.get("post", "") > dagen(VANDAAG, -400) else "", "dl": v.get("dl", ""),
             "start": begin, "tr": int(trainee), "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
+
+
+def leesbaar(e):
+    """Technische netwerkfouten in gewone taal."""
+    code = getattr(getattr(e, "response", None), "status_code", None)
+    if code:
+        return f"de site gaf een foutmelding ({code})"
+    if isinstance(e, requests.Timeout):
+        return "de site reageerde te traag"
+    if isinstance(e, requests.RequestException):
+        return "de site was even niet bereikbaar"
+    return (str(e) or type(e).__name__)[:160]
 
 
 def lees(b, c, cache):
@@ -145,7 +179,7 @@ def lees(b, c, cache):
         if not ruw:
             st["melding"] = "geen vacatures gevonden"
     except Exception as e:
-        st.update(ok=False, melding=(str(e) or type(e).__name__)[:160])
+        st.update(ok=False, melding=leesbaar(e))
         if os.environ.get("RADAR_PROEF"):
             traceback.print_exc()
     return st, uit, weg
@@ -287,9 +321,11 @@ def main():
             continue
         arch.pop(v["id"], None)
         los.append(v)
-    nu = {v["id"] for v in los}
+    # alleen wat echt van de site af is telt als gesloten, niet wat door een strengere zeef afvalt
+    af, actief = {nr(x[3]) for x in weg}, {b["naam"]: b for b in bs}
     for i, v in was.items():
-        if i not in nu and i not in arch:
+        b = actief.get(v.get("bron"))
+        if i not in vac and i not in arch and i not in af and b and not (b["via"] == "kaart" and b.get("link") and not re.search(b["link"], v["u"])):
             arch[i] = {**v, "dicht": VANDAAG}
     # van de inlichtingendiensten blijft niets in het archief staan
     grens = dagen(VANDAAG, -120)
@@ -301,7 +337,7 @@ def main():
     uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan", "Te senior")}
     bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
-             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start")},
+             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}
     tok = (os.environ.get("RADAR_TOKEN") or "").strip()
     if tok:

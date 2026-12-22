@@ -90,7 +90,7 @@ body.f #filters{transform:none;visibility:visible}#shade{position:fixed;inset:0;
 .two{display:grid;gap:30px 48px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
 .bars{display:grid;gap:9px;margin-top:12px}.bars div{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
 .bars i{display:flex;align-items:center;gap:8px;font-style:normal;font-weight:700}.bars i::before{content:"";height:14px;width:calc(var(--w)*.86);background:var(--acc);border-radius:0 4px 4px 0}
-.tbl{margin-top:8px}.tbl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;align-items:center}.tbl span{color:var(--soft)}.tbl .bad{color:var(--red);font-weight:700}
+.tbl{margin-top:8px}.tbl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;align-items:center}.tbl span{min-width:0;overflow-wrap:anywhere;color:var(--soft)}.tbl .bad{color:var(--red);font-weight:700}
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:100%;max-width:100%;height:100%;max-height:100%;margin:0;overflow:auto}
 dialog::backdrop{background:#050b17a6}dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}
 .dt{padding:14px 18px 34px;display:grid;gap:20px}.dt .x{justify-self:end}

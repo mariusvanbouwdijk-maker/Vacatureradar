@@ -29,6 +29,9 @@ s, p2 = ronde(); t = {v["t"]: v for v in s["vac"]}
 assert p1["zout"] == p2["zout"], "zout moet gelijk blijven, anders klopt de onthouden sleutel niet"
 assert "Mission Lead Operations" in t and "Crisis Manager" in t and "T" in t["Crisis Manager"]["eerst"], t.keys()
 assert [v["t"] for v in s["arch"]] == ["Project Manager"], "dienst hoort niet in het archief"
+TR, m.C = m.C, {**m.C, "titel_regels": [{"titel": "public affairs", "reden": "Test", "behalve": "zzz"}]}
+s, _ = ronde(); assert "Public Affairs Officer" not in {v["t"] for v in s["vac"]} and [v["t"] for v in s["arch"]] == ["Project Manager"], "strengere zeef is niet hetzelfde als gesloten"
+m.C = TR; ronde()
 PAG["Beta"] = None; s, _ = ronde(); t = {v["t"] for v in s["vac"]}
 assert {"Public Affairs Officer", "Crisis Manager"} <= t and [b["naam"] for b in s["bronnen"] if not b["ok"]] == ["Beta"], "kapotte bron moet zijn vacatures houden"
 PAG["Beta"] = []; s, _ = ronde(); assert not next(b for b in s["bronnen"] if b["naam"] == "Beta")["ok"], "ineens leeg telt als kapot"
@@ -49,4 +52,13 @@ r = bronnen.kaart(Nep(), {"url": "https://k/s.xml", "link": "/job/", "verzamel":
 assert [x["t"] for x in r] == ["Rotterdam Crisis Manager", "adviseur crisisbeheersing"] and r[1]["streng"] is False, r
 for t, ja in (("Adviseur crisisbeheersing", 1), ("Beleidsadviseur parkeren", 0), ("Marketing Intelligence Analyst", 0), ("Geopolitical Risk Analyst", 1), ("Partnerships Manager", 0), ("Adviseur openbare orde en veiligheid", 1), ("Information Security Officer", 1), ("Projectleider riolering", 0)):
     assert zeef.raak_buiten(t, zeef.thema(t, "", False, C)) == bool(ja), t
+def past(titel, soort, u, org="", html=HTML):
+    return m.maak({"naam": "Proef", "type": soort, "kort": "P", "via": "nep"}, {"t": titel, "p": "Den Haag", "u": u, "org": org, "html": html}, C, soort == "rijk", False, "x")
+NAVO = HTML.replace("defence projects", "NAVO en geopolitiek")
+for titel, soort, org, html, ja in (("Information Security Officer", "rijk", "Ministerie van Justitie en Veiligheid", HTML, 0), ("Information Security Officer", "rijk", "Ministerie van Defensie", HTML, 1), ("Information Security Officer", "vitaal", "Schiphol", HTML, 1),
+                                 ("Beleidsmedewerker weerbaarheid", "rijk", "Ministerie van Justitie en Veiligheid", HTML, 0), ("Beleidsmedewerker weerbaarheid", "rijk", "Ministerie van Defensie", NAVO, 1), ("Beleidsmedewerker NAVO", "rijk", "Ministerie van Defensie", HTML, 1)):
+    n, reden = past(titel, soort, "https://x/" + titel.replace(" ", "-"), org, html); assert bool(n) == bool(ja), (titel, org, reden)
+import re
+wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
+assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "gemeenten horen eruit"
 print("alles goed")
