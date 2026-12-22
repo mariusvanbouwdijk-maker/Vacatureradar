@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Hier stuur je de radar bij. 'waarde' loopt van 0 tot 1: hoe hoger, hoe beter het onderwerp scoort. Woorden zijn hoofdletterongevoelig.",
+  "_uitleg": "Hier stuur je Commandocentrum bij. 'waarde' loopt van 0 tot 1: hoe hoger, hoe beter het onderwerp scoort. Woorden zijn hoofdletterongevoelig.",
   "gewichten": {
     "th": 45,
     "e": 25,
@@ -671,5 +671,23 @@
     "operationeel": "\\boefen\\w*|gereedstel\\w*|operationele inzet|\\boperaties\\b|\\beenheden\\b|\\bmissies\\b|slagkracht|gevechts\\w*",
     "ict": "\\bICT\\b|\\bIT\\b|software|applicatie\\w*|IT-\\w+|ICT-\\w+|migraties",
     "defensiestaf": "Joint Warfare|Multidomein|Directie Plannen|Directie Operaties"
-  }
+  },
+  "werkgever_waarde": {
+    "Start-up of scale-up": 1,
+    "Groot defensiebedrijf": 0.95,
+    "Kennisinstituut": 0.75,
+    "Ministerie van Defensie": 0.75,
+    "Inlichtingendienst": 0.75,
+    "Bedrijf buiten defensie": 0.5,
+    "Cyberbedrijf": 0.5
+  },
+  "ervaring_waarde": {
+    "laag": 1,
+    "onbekend": 0.6,
+    "mits": 0.5,
+    "drie": 0.45,
+    "boven": 0.2,
+    "ruim": 0
+  },
+  "mail_publiek": "Rljboeduk2/VuDJYDPHTLn/h3p9fBeT783xszTHsBHg="
 }

@@ -3,7 +3,7 @@ import json, os, shutil, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import radar.__main__ as m
-from radar import slot, tekst, zeef
+from radar import mail, slot, tekst, zeef
 T = Path(tempfile.mkdtemp()); m.UIT, m.VORIG = T / "uit", T / "vorig"; m.VORIG.mkdir()
 m.B = {"bronnen": [{"naam": n, "type": t, "kort": n[0], "via": "nep"} for n, t in (("Alfa", "schaal"), ("Beta", "groot"), ("Gamma", "rijk"))]}
 HTML = "<h2>The role</h2><p>As our Project Manager you will coordinate defence projects with customers and partners across Europe every day.</p><h2>Requirements</h2><ul><li>2-4 years of experience in projects</li><li>Bachelor degree in business or political science</li></ul>"
@@ -82,4 +82,21 @@ assert m.paginatekst('<script>{"menu":{"description":"kort"},"description":"\\u0
 import re
 wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
 assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "alleen Defensie en de diensten"
+import datetime as dt
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+k = X25519PrivateKey.generate(); geheim, publiek = mail.b64(k.private_bytes_raw()), mail.b64(k.public_key().public_bytes_raw())
+nu = dt.datetime(2027, 1, 4, 5, tzinfo=dt.timezone.utc)
+maak_ = lambda t: m.maak({"naam": "Alfa", "type": "schaal", "kort": "P", "via": "nep"}, {"t": t, "p": "Amsterdam", "u": "https://x/1?a=1&b=2", "html": HTML}, C, False, False, "x")[0]
+def va(i, t, eerst, **x): return {**maak_("Business Developer"), "id": i, "t": t, "eerst": eerst, "dl": "", "sch": 0, **x}
+lijst_ = [va("a", "Nieuw <b>een</b>", "2027-01-02"), va("b", "Oud maar goed", "2026-12-01", dl="2027-01-06"), va("c", "Weggeklikt", "2027-01-02"), va("d", "Bij de dienst", "2027-01-02", ty="Inlichtingendienst"), va("e", "Gesloten", "2027-01-02", dl="2027-01-01"), va("f", "In Berlijn", "2027-01-02", r="eu")]
+w = mail.maak(lijst_, {"straks": [{"titel": "Programma X", "url": "https://p/x", "open": True}]}, C, {"m": {"c": {"g": 1}}}, nu, "https://s/")
+assert w["onderwerp"] == "Commandocentrum: 1 nieuwe vacature van de afgelopen week", w["onderwerp"]
+assert w["html"].index("Nieuw &lt;b&gt;een") < w["html"].index("Oud maar goed") and "Programma X staat nu open" in w["tekst"]
+assert not any(x in w["html"] for x in ("Weggeklikt", "Bij de dienst", "Gesloten", "In Berlijn")) and 'color:#a3271b">Sluit 6 januari' in w["html"] and 'href="https://x/1?a=1&amp;b=2"' in w["html"], w["html"]
+assert mail.maak([], {}, C, {}, nu, "https://s/")["onderwerp"] == "Commandocentrum: geen nieuwe vacatures de afgelopen week"
+pak = mail.verzegel(w, publiek); assert mail.openen(pak, geheim) == w and "Oud maar goed" not in json.dumps(pak)
+fout = False
+try: mail.openen(pak, mail.b64(X25519PrivateKey.generate().private_bytes_raw()))
+except Exception: fout = True
+assert fout, "een verkeerde sleutel mag de mail niet openen"
 print("alles goed")

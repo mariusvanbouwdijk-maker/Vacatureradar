@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 import requests
 
-NAAM = "Vacatureradar/1.0 (persoonlijke vacaturezoeker, enkele keren per dag)"
+NAAM = "Commandocentrum/1.0 (persoonlijke vacaturezoeker, een keer per dag)"
 OPEN_API = ("boards-api.greenhouse.io", "boards-api.eu.greenhouse.io", "api.lever.co", "api.ashbyhq.com")
 PAUZE = {"www.werkenvoornederland.nl": .8, "werkenbijdefensie.nl": 1.0, "jobs.nif.fund": 1.0}
 _l, _slot, _robots = threading.Lock(), {}, {}
@@ -42,7 +42,7 @@ class Web:
                 r.parse([])
             with _l:
                 _robots[d.netloc] = r
-        return r.can_fetch("Vacatureradar", url)
+        return r.can_fetch("Commandocentrum", url)
 
     def haal(self, url, post=None, robots=True, **kw):
         if robots and not self.mag(url):
@@ -56,7 +56,7 @@ class Web:
                     time.sleep(min(30, int(a.headers.get("Retry-After", "0") or 0) if a.headers.get("Retry-After", "0").isdigit() else 0) or 4 * (n + 1))
                     continue
                 if a.status_code in (401, 403, 406, 429):
-                    raise Geblokkeerd(f"de site weigert de radar ({a.status_code})")
+                    raise Geblokkeerd(f"de site weigert automatisch zoeken ({a.status_code})")
                 a.raise_for_status()
                 return a
             except (requests.ConnectionError, requests.Timeout) as e:

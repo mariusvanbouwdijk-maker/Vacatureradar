@@ -1,5 +1,5 @@
 {
-  "_uitleg": "Programma's die later opengaan, events en open sollicitaties. 'kop' koppelt een programma aan het overzicht van het Rijk, dan werkt de radar de data zelf bij. Bij 'volg' kijkt de radar of de pagina al open staat.",
+  "_uitleg": "Programma's die later opengaan, events en open sollicitaties. 'kop' koppelt een programma aan het overzicht van het Rijk, dan worden de data vanzelf bijgewerkt. Bij 'volg' wordt gekeken of de pagina al open staat.",
   "straks": [
     {
       "wanneer": "Onbekend",
@@ -7,7 +7,7 @@
       "vanaf": "",
       "titel": "Officier Inlichtingen en Veiligheid, Marine",
       "tekst": "Militaire functie op de marinebasis in Den Helder: inlichtingen verzamelen, duiden en briefen voor de operaties van de Marine. Begint met 9 à 10 weken militaire opleiding en twee inlichtingenopleidingen.",
-      "let_op": "Vraagt onder meer een master Safety & Security, Internationale Betrekkingen of Cybersecurity; Spaans is een pré. De pagina zegt niet of je nu kunt solliciteren, dus de radar meldt het als de tekst verandert.",
+      "let_op": "Vraagt onder meer een master Safety & Security, Internationale Betrekkingen of Cybersecurity; Spaans is een pré. De pagina zegt niet of je nu kunt solliciteren, dus je krijgt een melding als de tekst verandert.",
       "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644",
       "volg": "tekst"
     },

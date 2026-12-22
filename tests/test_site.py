@@ -4,13 +4,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 W = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(W))
-from radar import slot
+from radar import mail, slot
 WW, foto = "test wachtwoord vier woorden", Path(sys.argv[2]) if len(sys.argv) > 2 else None
 staat = json.loads(Path(sys.argv[1]).read_text())
 C = json.loads((W / "instellingen.json").read_text())
 B = json.loads((W / "bronnen.json").read_text())["bronnen"]
 staat.pop("alle_weg", None)
-staat.update(std={k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies", "bonus_afdeling")}, repo="test/radar", token="nep", zelf=[[b["naam"], b["zelf"]] for b in B if b.get("zelf")])
+staat.update(std={k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies", "bonus_afdeling", "werkgever_waarde", "ervaring_waarde")}, repo="test/radar", token="nep", zelf=[[b["naam"], b["zelf"]] for b in B if b.get("zelf")])
 staat["bijna"] = [x if len(x) > 3 else [*x, "https://example.org"] for x in staat["bijna"]]
 staat["bronnen"][0].update(ok=False, melding="test: <b>niet</b> bereikbaar")
 www = Path(tempfile.mkdtemp()) / "www"
@@ -70,7 +70,9 @@ with sync_playwright() as pw:
         t.goto(URL + "#" + h); t.wait_for_timeout(250); breedte(t, "tel " + h); schiet(t, "tel-" + h, full_page=True)
     t.wait_for_timeout(3000)  # de telefoon stuurt wijzigingen na 2,5 seconde door
     ok("ingelogd gebleven", t.locator("#app").is_visible())
-    lc, l = nieuw("laptop", 1280, 820); binnen(l); schiet(l, "lap-start"); breedte(l, "lap lijst")
+    ok("nergens meer een radar", t.evaluate("!/radar/i.test(document.body.innerText.replace(/robin radar/ig,''))") and t.locator("#radar,.sweep,.logo").count() == 0)
+    lc, l = nieuw("laptop", 1280, 820); binnen(l); w = mail.Weging(C, {}); op_site = dict(l.evaluate("[...document.querySelectorAll('.card')].map(c=>[c.dataset.id,+c.querySelector('.ring').textContent])")); hier = {v["id"]: w.score(v) for v in staat["vac"] if v["id"] in op_site}
+    ok(f"mail en site geven dezelfde scores {[(k, op_site[k], hier[k]) for k in hier if op_site[k] != hier[k]][:5]}", hier == op_site); schiet(l, "lap-start"); breedte(l, "lap lijst")
     ok("laptop kent keuze van telefoon", l.locator(f".card[data-id='{id1}'] [data-a=save]").get_attribute("aria-pressed") == "true" and l.locator(f".card[data-id='{id2}']").count() == 0)
     l.locator(f".card[data-id='{id1}'] .open").click(); ok("notitie is mee", l.input_value("#note") == "Bellen met Jan"); schiet(l, "lap-detail"); l.click("#dlg [data-close]")
     l.goto(URL + "#week"); l.wait_for_timeout(300); breedte(l, "lap week"); schiet(l, "lap-week", full_page=True)
@@ -84,9 +86,9 @@ with sync_playwright() as pw:
     l.goto(URL); l.wait_for_timeout(200); l.click("#b-f"); l.wait_for_timeout(400); schiet(l, "lap-filter"); aantal = l.evaluate("[...document.querySelectorAll('#filters .ck span')].map(x=>+x.textContent)"); tot = l.locator(".card").count(); ok("geen filter dat voor alles geldt", aantal and all(0 < x < tot for x in aantal))
     l.locator("[data-f=ty]").first.click(); l.click("#klaar"); ok("filter werkt en is te zien", l.locator(".card").count() == aantal[0] and l.locator("#actief .pill").count() == 1 and l.locator("#filters").is_hidden()); l.click("#actief .pill"); ok("filter weg met één klik", l.locator(".card").count() == tot)
     l.click("#b-f"); l.keyboard.press("Escape"); ok("filter dicht met Escape", l.locator("#filters").is_hidden())
-    l.click("#b-cfg"); l.wait_for_selector("#cfg[open]"); ok("instellingen beginnen dicht", l.locator("#cfg input:visible").count() == 0); schiet(l, "lap-aanpassen"); v0 = l.evaluate("[...document.querySelectorAll('#blips button')].map(b=>b.getAttribute('aria-label')).join()")
-    l.evaluate("(()=>{const s=document.querySelector('[data-s=\"th.programma\"]');s.value=0;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))})()"); ok("schuif verandert de radar", v0 != l.evaluate("[...document.querySelectorAll('#blips button')].map(b=>b.getAttribute('aria-label')).join()"))
-    l.click("#cfg [data-close]"); l.goto(URL + "#meer"); l.wait_for_timeout(200); schiet(l, "lap-meer", full_page=True); l.click("[data-k=out] > summary"); l.locator("[data-erbij]").first.click(); l.click("#zoeknu"); l.wait_for_timeout(300); ok("zoek nu start", "zoekt" in l.inner_text("#toast"))
+    l.click("#b-cfg"); l.wait_for_selector("#cfg[open]"); ok("instellingen beginnen dicht", l.locator("#cfg input:visible").count() == 0); schiet(l, "lap-aanpassen"); volg = "[...document.querySelectorAll('.card')].map(b=>b.dataset.id+b.querySelector('.ring').textContent).join()"; v0 = l.evaluate(volg)
+    l.evaluate("(()=>{const s=document.querySelector('[data-s=\"th.programma\"]');s.value=0;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}))})()"); ok("schuif verandert de scores", v0 != l.evaluate(volg))
+    l.click("#cfg [data-close]"); l.goto(URL + "#meer"); l.wait_for_timeout(200); schiet(l, "lap-meer", full_page=True); l.click("[data-k=out] > summary"); l.locator("[data-erbij]").first.click(); l.click("#zoeknu"); l.wait_for_timeout(300); ok("zoek nu start", "wordt gezocht" in l.inner_text("#toast"))
     l.goto(URL + "#vooruitblik"); l.wait_for_timeout(200); schiet(l, "lap-vooruitblik", full_page=True)
     dc, dd = nieuw("donker", 1280, 820, "dark"); binnen(dd); schiet(dd, "lap-donker"); tc2, t2 = nieuw("tel donker", 375, 780, "dark", True); binnen(t2); schiet(t2, "tel-donker"); t2.click("#b-f"); t2.wait_for_timeout(300); schiet(t2, "tel-filter"); breedte(t2, "tel filter")
     tb, tt = nieuw("tablet", 820, 1100, tel=True); binnen(tt); breedte(tt, "tablet"); schiet(tt, "tablet")

@@ -1,10 +1,8 @@
-name: Vacatureradar
+name: Commandocentrum
 run-name: ${{ github.event_name == 'schedule' && 'Zoekronde' || github.event_name == 'workflow_dispatch' && 'Zoekronde, zelf gestart' || 'Zoekronde na een aanpassing' }}
 on:
-  schedule: # drie keer per dag, tijden in UTC
-    - cron: "17 5 * * *"
-    - cron: "17 11 * * *"
-    - cron: "47 16 * * *"
+  schedule: # elke ochtend, tijd in UTC: 05.17 uur in de winter, 06.17 uur in de zomer
+    - cron: "17 4 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -44,7 +42,7 @@ jobs:
       - name: Resultaat bewaren
         run: |
           git config --global user.name radar && git config --global user.email radar@users.noreply.github.com
-          (cd uit && git init -q -b data && git add status.json $(ls state.enc cache.enc 2>/dev/null) && git commit -qm "Zoekronde" && git push -qf "$GIT_URL" data)
+          (cd uit && git init -q -b data && git add status.json $(ls state.enc cache.enc weekmail.enc 2>/dev/null) && git commit -qm "Zoekronde" && git push -qf "$GIT_URL" data)
           if ! git ls-remote --exit-code "$GIT_URL" refs/heads/mijn > /dev/null; then
             mkdir /tmp/mijn && cd /tmp/mijn && git init -q -b mijn && echo "Versleutelde keuzes uit het dashboard." > README.md && git add . && git commit -qm "Begin" && git push -q "$GIT_URL" mijn
           fi

@@ -1,4 +1,4 @@
-/* Vacatureradar. Alles draait in de browser: gegevens komen versleuteld binnen en gaan hier open met je wachtwoord. */
+/* Commandocentrum. Alles draait in de browser: gegevens komen versleuteld binnen en gaan hier open met je wachtwoord. */
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const link = u => /^https:\/\//.test(u || '') ? esc(u) : '#';
 const MND = 'jan feb mrt apr mei jun jul aug sep okt nov dec'.split(' '), MNL = 'januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
@@ -30,8 +30,7 @@ let mijn = { v: 1, m: {}, set: {}, log: [], wk: {} };
 let tab = 'vacatures', q = '', nu = null, laatste = null, F = {}, sort = 'n', oudPak = null, keuze = null, OV = null, klaarVoor = null;
 const SU = 'Start-up of scale-up', GR = 'Groot defensiebedrijf', KI = 'Kennisinstituut', VI = 'Bedrijf buiten defensie', OVH = 'Overheid', ID = 'Inlichtingendienst', LO = 'Regionale overheid', DF = 'Ministerie van Defensie', CY = 'Cyberbedrijf';
 const SOORT = { [SU]: 0, [GR]: 1, [KI]: 1, [VI]: 1, [CY]: 1, [DF]: 2, [OVH]: 2, [LO]: 2, [ID]: 3 };
-const TYW = { [SU]: 1, [GR]: .95, [KI]: .75, [VI]: .5, [CY]: .5, [DF]: .75, [ID]: .75 };
-const KLEUR = { intel: ['#e9e3fb', '#4b2fa0'], beleid: ['#dcebfd', '#0b4a94'], crisis: ['#fde3dc', '#9a3412'], programma: ['#daf3e3', '#14603a'], product: ['#d8f3f4', '#0b5a63'], pa: ['#fdf0cf', '#7a5200'], security: ['#e5e8ee', '#344054'], handel: ['#f9e2ef', '#96205f'], markt: ['#e8f0d2', '#4d5b10'], sales: ['#ffe6cc', '#8a4100'], operatie: ['#e3e9ef', '#33475b'], infosec: ['#e5e8ee', '#344054'], strategie: ['#e4e7fb', '#3538a0'], opstap: ['#ffe6cc', '#8a4100'] };
+let TYW = { [SU]: 1, [GR]: .95, [KI]: .75, [VI]: .5, [CY]: .5, [DF]: .75, [ID]: .75 }; /* instellingen.json gaat voor */
 const EX = { laag: [1, 'Gevraagde ervaring is haalbaar', 1], onbekend: [.6, '', 1], mits: [.5, 'Vraagt 3 jaar, minder is bespreekbaar', 1], drie: [.45, 'Vraagt 3 jaar, net haalbaar', 1], boven: [.2, 'Vraagt meer ervaring dan je hebt', 0], ruim: [0, 'Vraagt veel ervaring', 0] };
 const WL = { th: 'Onderwerp', e: 'Private defensie boven overheid', x: 'Haalbare ervaring', r: 'Regio', p: 'Met mensen werken', c: 'Uitzicht op vast' };
 const RED = { onderwerp: 'Onderwerp', werkgever: 'Werkgever', zwaar: 'Te zwaar', tech: 'Te technisch', plaats: 'Plaats', verkoop: 'Verkoop', anders: 'Anders' };
@@ -41,7 +40,8 @@ const G = k => OV && k in OV ? OV[k] : mijn.set[k]?.v ?? STD[k];
 const TN = k => X.onderwerpen[k]?.[0] || k, M = id => mijn.m[id] || {};
 
 function standaard() {
-  const s = X.std; STD = { eu: s.buitenland_vanaf, tech: s.aftrek_techniek, trainee: s.bonus_traineeship, euaf: s.buitenland_aftrek ?? 0, vk: s.aftrek_vk ?? 0, eumax: s.buitenland_max ?? 50, zwaar: s.zware_functies ?? 'alles', afd: s.bonus_afdeling ?? 0, kleur: 'marine', view: 'kaarten', woord: '', plus: '', zoek: '', erbij: '' };
+  TYW = X.std.werkgever_waarde || TYW; for (const [k, n] of Object.entries(X.std.ervaring_waarde || {})) if (EX[k]) EX[k][0] = n;
+  const s = X.std; STD = { eu: s.buitenland_vanaf, tech: s.aftrek_techniek, trainee: s.bonus_traineeship, euaf: s.buitenland_aftrek ?? 0, vk: s.aftrek_vk ?? 0, eumax: s.buitenland_max ?? 50, zwaar: s.zware_functies ?? 'alles', afd: s.bonus_afdeling ?? 0, woord: '', plus: '', zoek: '', erbij: '' };
   for (const [k, n] of Object.entries(s.gewichten)) STD['w.' + k] = n;
   for (const [k, o] of Object.entries(X.onderwerpen)) STD['th.' + k] = o[1];
   for (const [k, n] of Object.entries(TYW)) STD['ty.' + k] = n;
@@ -97,31 +97,30 @@ async function gelijk() {
 }
 
 /* ---------- inloggen ---------- */
-const LOGO = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#fff"/><path d="M16 16V4a12 12 0 0 1 10.4 6z" fill="var(--hero2)" opacity=".35"/><g fill="none" stroke="var(--hero)" stroke-width="2.2"><circle cx="16" cy="16" r="10.5"/><circle cx="16" cy="16" r="5"/></g><circle cx="16" cy="16" r="2" fill="var(--hero)"/><circle cx="23.5" cy="8.6" r="3" fill="var(--hero)"/></svg>';
 const json = async u => { const r = await fetch(u + '?_=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json() };
 async function begin() {
-  let pak, st; try { [st, pak] = await Promise.all([json('data/status.json'), json('data/state.enc')]) } catch { return poort('<h1>Geen verbinding</h1><p>De radar kan zijn gegevens niet ophalen. Probeer het zo nog eens.</p><button class="pill p" id="weer">Probeer opnieuw</button>') }
+  let pak, st; try { [st, pak] = await Promise.all([json('data/status.json'), json('data/state.enc')]) } catch { return poort('<h1>Geen verbinding</h1><p>De gegevens zijn niet op te halen. Probeer het zo nog eens.</p><button class="pill p" id="weer">Probeer opnieuw</button>') }
   if (!pak) return instellen(st);
   zout = pak.zout; rondes = pak.rondes; const k = await lees('sleutel');
   if (k?.zout === zout) try { X = await maakOpen(pak, k.key); key = k.key; return start() } catch { }
   inloggen(pak);
 }
-function poort(h, breed) { $('app').hidden = true; $('poort').hidden = false; $('poort').innerHTML = LOGO + `<div class="kaart${breed ? ' breed' : ''}">${h}</div>`; $('weer')?.addEventListener('click', () => location.reload()) }
+function poort(h, breed) { $('app').hidden = true; $('poort').hidden = false; $('poort').innerHTML = `<div class="kaart${breed ? ' breed' : ''}">${h}</div>`; $('weer')?.addEventListener('click', () => location.reload()) }
 function inloggen(pak) {
-  poort('<h1>Vacatureradar</h1><form id="in" class="wk"><label>Wachtwoord<input type="password" id="ww" autocomplete="current-password" required></label><label class="ck"><input type="checkbox" id="ont" checked>Onthoud op dit apparaat</label><p class="fout" id="fout" role="alert" hidden></p><button class="pill p">Open de radar</button></form>');
+  poort('<h1>Commandocentrum</h1><form id="in" class="wk"><label>Wachtwoord<input type="password" id="ww" autocomplete="current-password" required></label><label class="ck"><input type="checkbox" id="ont" checked>Onthoud op dit apparaat</label><p class="fout" id="fout" role="alert" hidden></p><button class="pill p">Log in</button></form>');
   $('in').addEventListener('submit', async e => {
     e.preventDefault(); const b = e.submitter || $('in').querySelector('button'), ww = $('ww').value; b.disabled = true; b.textContent = 'Even openen'; $('fout').hidden = true;
     try {
       const k = await maakSleutel(ww, zout, rondes); X = await maakOpen(pak, k); key = k;
       if ($('ont').checked) await schrijf('sleutel', { key: k, zout }); else await wis('sleutel');
       start();
-    } catch { b.disabled = false; b.textContent = 'Open de radar'; $('fout').textContent = 'Dit wachtwoord klopt niet.'; $('fout').hidden = false; $('ww').select() }
+    } catch { b.disabled = false; b.textContent = 'Log in'; $('fout').textContent = 'Dit wachtwoord klopt niet.'; $('fout').hidden = false; $('ww').select() }
   });
   $('ww').focus();
 }
 function instellen(st) {
   const [, g, r] = location.hostname.match(/^(.+)\.github\.io$/) ? [0, location.hostname.split('.')[0], location.pathname.split('/')[1]] : [0, '', ''], b = g ? `https://github.com/${g}/${r}` : '#';
-  poort(`<h1>Nog één stap</h1><p>De radar werkt en vond bij de laatste ronde ${mv(st?.aantal || 0, 'vacature', 'vacatures')}. Ze worden pas getoond als er een wachtwoord is ingesteld, zodat alleen jij ze kunt lezen.</p><ol><li>Open <a href="${b}/settings/secrets/actions/new" target="_blank" rel="noopener">de geheime instellingen van je project</a>.</li><li>Vul bij Name in: <b>RADAR_WACHTWOORD</b></li><li>Kies bij Secret een wachtwoord van minstens 12 tekens, bijvoorbeeld vier losse woorden. Klik op Add secret.</li><li>Open <a href="${b}/actions/workflows/radar.yml" target="_blank" rel="noopener">de zoekronde</a> en klik op Run workflow. Na een paar minuten kun je hier inloggen.</li></ol><button class="pill p" id="weer">Kijk opnieuw</button>`, 1);
+  poort(`<h1>Nog één stap</h1><p>Het zoeken werkt en leverde bij de laatste ronde ${mv(st?.aantal || 0, 'vacature', 'vacatures')} op. Ze worden pas getoond als er een wachtwoord is ingesteld, zodat alleen jij ze kunt lezen.</p><ol><li>Open <a href="${b}/settings/secrets/actions/new" target="_blank" rel="noopener">de geheime instellingen van je project</a>.</li><li>Vul bij Name in: <b>RADAR_WACHTWOORD</b></li><li>Kies bij Secret een wachtwoord van minstens 12 tekens, bijvoorbeeld vier losse woorden. Klik op Add secret.</li><li>Open <a href="${b}/actions/workflows/radar.yml" target="_blank" rel="noopener">de zoekronde</a> en klik op Run workflow. Na een paar minuten kun je hier inloggen.</li></ol><button class="pill p" id="weer">Kijk opnieuw</button>`, 1);
 }
 async function start() {
   standaard(); const l = await lees('mijn');
@@ -178,27 +177,17 @@ function lijstNu() {
 /* ---------- tekenen ---------- */
 const IC = { save: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg>', x: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' };
 const sluit = v => { const d = dagen(v.dl); return `<span class="${d <= 7 ? 'soon' : ''}">Sluit ${d < 0 ? 'niet meer' : d === 0 ? 'vandaag' : d === 1 ? 'morgen' : nl(v.dl)}</span>` };
-const label = v => { const k = KLEUR[v.th] || KLEUR.security; return `<i style="--t:${k[1]}"></i>${esc(v.thn)}` };
 const ring = n => `<span class="ring" style="--n:${n}" title="Score">${n}</span>`;
 const waar = v => v.p && v.p !== 'Niet genoemd' && v.p !== v.o ? ', ' + esc(v.p) : '';
 const kaart = v => `<article class="card" data-id="${v.id}" style="view-transition-name:c-${v.id}"><span class="lg" aria-hidden="true">${esc(v.m)}</span>
 <div class="wat"><button type="button" class="open">${esc(v.t)}</button><small>${esc(v.o)}${waar(v)}</small>
-<p>${[v.weg && '<span class="soon">Gesloten</span>', !v.weg && isNieuw(v) && '<span class="tag new">Nieuw</span>', v.tr && '<b>Traineeship</b>', v.afd && `<b>${esc(v.afd)}</b>`, `<span class="th">${label(v)}</span>`, v.sal && `<span>${esc(v.sal)}</span>`, v.dl && !v.weg && sluit(v), v.start && `<span class="start${v.st[1] === 1 ? ' goed' : ''}">Start ${esc(v.start)}</span>`, v.kam && '<span class="let">Kamerbrieven</span>'].filter(Boolean).join('')}</p></div>
+<p>${[v.weg && '<span class="soon">Gesloten</span>', !v.weg && isNieuw(v) && '<span class="tag new">Nieuw</span>', v.tr && '<b>Traineeship</b>', v.afd && `<b>${esc(v.afd)}</b>`, `<span>${esc(v.thn)}</span>`, v.sal && `<span>${esc(v.sal)}</span>`, v.dl && !v.weg && sluit(v), v.start && `<span class="start${v.st[1] === 1 ? ' goed' : ''}">Start ${esc(v.start)}</span>`, v.kam && '<span class="let">Kamerbrieven</span>'].filter(Boolean).join('')}</p></div>
 ${ring(v.n)}<div class="act">${stil(v) ? '' : `<button type="button" data-a="save" aria-pressed="${!!M(v.id).s}" aria-label="Bewaar ${esc(v.t)}" title="Bewaar">${IC.save}</button><button type="button" class="x" data-a="gone" aria-label="${esc(v.t)} past niet" title="Past niet">${IC.x}</button>`}</div></article>`;
-function radar() {
-  const a = basis(), rk = [...a].sort((x, y) => y.n - x.n).slice(0, 14), P = {}, toon = [];
-  for (let k = 0; k < 4; k++) { const g = rk.filter(v => SOORT[v.ty] === k).slice(0, 8), h = Math.ceil(g.length / 2); g.forEach((v, j) => { const i = j % 2 ? h + (j - 1) / 2 : j / 2; P[v.id] = { k, d: k * 90 + 8 + (i + .5) / g.length * 74, v }; toon.push(v) }) }
-  toon.sort((x, y) => y.n - x.n).forEach((v, i) => { P[v.id].R = 12 + i / Math.max(1, toon.length - 1) * 32 });
-  const xy = o => [50 + o.R * Math.cos((o.d - 90) * Math.PI / 180), 50 + o.R * Math.sin((o.d - 90) * Math.PI / 180)], ps = Object.values(P);
-  for (let n = 0; n < 120; n++) for (const o of ps) for (const m of ps) { if (o === m) continue; const [x, y] = xy(o), [u, w] = xy(m); if (Math.hypot(x - u, y - w) < 11) { const f = o.d < m.d ? -1 : 1; o.d = Math.max(o.k * 90 + 5, Math.min(o.k * 90 + 85, o.d + f)); o.R = Math.max(11, Math.min(45, o.R + (o.R < m.R ? -.15 : .15))) } }
-  const heb = Object.fromEntries([...$('blips').children].map(b => [b.dataset.b, b])); for (const k in heb) if (!P[k]) heb[k].remove();
-  for (const { v, d } of ps) {
-    const [x, y] = xy(P[v.id]); let b = heb[v.id]; if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.b = v.id; b.innerHTML = '<i></i><span></span>'; $('blips').append(b) }
-    b.className = 'bl' + (v.n >= 74 ? ' hi' : '') + (v === toon[0] ? ' lab' : ''); b.setAttribute('aria-label', v.o + ', ' + v.t + ', score ' + v.n); b.lastChild.textContent = v.o + ' ' + v.n; b.style.left = x + '%'; b.style.top = y + '%'; b.firstChild.style.setProperty('--d', (d / 360 * 8 - 8).toFixed(2) + 's');
-  }
+function kop() {
+  const a = basis();
   const n = a.filter(isNieuw).length, t = new Date(X.tijd), d = Math.round((vandaag() - new Date(t).setHours(0, 0, 0, 0)) / 864e5), w = d <= 0 ? 'vandaag' : d === 1 ? 'gisteren' : 'op ' + nl(X.tijd);
-  const top = a.filter(v => v.n >= GOED).length; $('h1').textContent = top ? mv(top, 'vacature past', 'vacatures passen') + ' goed bij je' : mv(a.length, 'vacature', 'vacatures') + ' op je radar';
-  $('stand').textContent = `${top ? a.length + ' op je radar, ' : ''}${n ? n + ' nieuw ' + (sinds ? 'sinds je vorige bezoek' : 'deze week') : 'niets nieuws sinds je vorige bezoek'}. Bijgewerkt ${w} om ${t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.`;
+  const top = a.filter(v => v.n >= GOED).length; $('h1').textContent = top ? mv(top, 'vacature past', 'vacatures passen') + ' goed bij je' : mv(a.length, 'vacature', 'vacatures') + ' op je lijst';
+  $('stand').textContent = `${top ? a.length + ' op je lijst, ' : ''}${n ? n + ' nieuw ' + (sinds ? 'sinds je vorige bezoek' : 'deze week') : 'niets nieuws sinds je vorige bezoek'}. Bijgewerkt ${w} om ${t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}.`;
 }
 function filters() {
   const a = basis(), c = (k, x) => a.filter(v => v[k] === x).length, aan = FG.flatMap(([k]) => (F[k] || []).map(x => [k, x])), nw = a.filter(isNieuw).length;
@@ -221,8 +210,8 @@ const NAV = [['vacatures', 'Vacatures'], ['bewaard', 'Bewaard'], ['week', 'Weekc
 const smal = matchMedia('(max-width:899px)'), smal2 = matchMedia('(max-width:699px)');
 function nav() { $('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}"${h === tab || (h === 'vooruitblik' && VB.includes(tab)) ? ' aria-current="page"' : ''}>${t}${h === 'week' && !mijn.wk[week()] ? '<em>nieuw</em>' : ''}</a>`).join('') }
 function meldingen() {
-  const k = X.bronnen.filter(b => !b.ok && !(Date.now() - Date.parse(b.goed_op) < 30 * 36e5)), u = (Date.now() - Date.parse(X.tijd)) / 36e5, r = [];
-  if (u > 30) r.push(['', `De radar heeft sinds ${nl(X.tijd)} niet gezocht. Start zelf een nieuwe ronde.`, '#meer', 'Ga ernaartoe']);
+  const k = X.bronnen.filter(b => !b.ok && !(Date.now() - Date.parse(b.goed_op) < 80 * 36e5)), u = (Date.now() - Date.parse(X.tijd)) / 36e5, r = [];
+  if (u > 40) r.push(['', `Er is sinds ${nl(X.tijd)} niet gezocht. Start zelf een nieuwe ronde.`, '#meer', 'Ga ernaartoe']);
   if (k.length) r.push(['', `${mv(k.length, 'bron werkt', 'bronnen werken')} niet, dus je mist daar mogelijk vacatures.`, '#meer', 'Bekijk welke']);
   for (const x of X.vooruit.straks) if (x.gewijzigd && dagen(x.gewijzigd) >= -14) r.push(['warn2', `Pagina aangepast op ${nl(x.gewijzigd)}: ${x.titel}.`, x.url, 'Bekijk']);
   for (const x of X.vooruit.straks) if (isOpen(x)) r.push(['warn2', `Nu open: ${x.titel}${x.tot ? ', tot ' + nl(x.tot) : ''}.`, '#vooruitblik', 'Bekijk']);
@@ -247,7 +236,7 @@ function meer() {
   const m = vandaag(); m.setDate(m.getDate() - (m.getDay() + 6) % 7); staven('b-week', [0, 1, 2, 3, 4, 5].map(i => { const b = new Date(m); b.setDate(m.getDate() + i * 7); const e = new Date(b); e.setDate(b.getDate() + 6); return [`${b.getDate()} ${MND[b.getMonth()]} tot ${e.getDate()} ${MND[e.getMonth()]}`, a.filter(v => v.dl && D(v.dl) >= b && D(v.dl) <= e).length] }));
   const g = Object.entries(mijn.m).filter(([, x]) => x.g).sort((x, y) => y[1].t - x[1].t); $('arch').innerHTML = g.map(([id, x]) => `<li>${esc(x.i.t)}, ${esc(x.i.o)}<button type="button" class="pill" data-back="${id}">Zet terug</button></li>`).join('') + X.arch.filter(v => !M(v.id).g).slice(-40).reverse().map(v => li(v.t + ', ' + v.o, 'Gesloten ' + nl(v.dicht))).join('') || li('Nog leeg', '');
   $('src-n').textContent = X.bronnen.length; $('src-t').textContent = 'Laatste ronde: ' + new Date(X.tijd).toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.';
-  $('src').innerHTML = [...X.bronnen].sort((x, y) => x.ok - y.ok).map(b => b.ok ? li(b.naam, b.volgt ? `${b.volgt} bedrijven gevolgd, ${mv(b.gelezen, 'vacature', 'vacatures')} in Nederland` : b.gelezen + ' gelezen, ' + b.past + ' op je radar') : li(b.naam, b.melding, 'bad')).join('') + X.zelf.map(([n, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a><span>Kijk zelf, de site laat de radar niet toe</span></li>`).join('');
+  $('src').innerHTML = [...X.bronnen].sort((x, y) => x.ok - y.ok).map(b => b.ok ? li(b.naam, b.volgt ? `${b.volgt} bedrijven gevolgd, ${mv(b.gelezen, 'vacature', 'vacatures')} in Nederland` : b.gelezen + ' gelezen, ' + b.past + ' op je lijst') : li(b.naam, b.melding, 'bad')).join('') + X.zelf.map(([n, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a><span>Kijk zelf, de site laat automatisch zoeken niet toe</span></li>`).join('');
   $('out').innerHTML = X.bijna.slice(0, 40).map(([t, o, r, u]) => `<li><a href="${link(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(o)}. ${esc(r)}</span><button type="button" class="pill" data-erbij="${esc(t)}">Erbij</button></li>`).join('') || li('Nog leeg', '');
   $('zoeknu').hidden = !X.token;
 }
@@ -260,7 +249,7 @@ function detail(id) {
  ${v.weg ? '' : `<div><dl class="facts">${feit.filter(x => x[1]).map(([x, y]) => `<div><dt>${x}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>${mist.length ? `<p class="hint" style="margin-top:8px">Niet genoemd: ${mist.join(', ')}.</p>` : ''}</div>
  <div><h3>Waarom ${v.n} punten</h3><ul class="pm">${a.map(x => `<li>${esc(x)}</li>`).join('')}${b.map(x => `<li class="m">${esc(x)}</li>`).join('')}</ul></div>
  <div><h3>Wat ze vragen</h3><p style="margin-top:6px"><b>${esc(v.ex)}.</b></p>${v.q.length ? `<ul class="eis">${v.q.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>De eisen staan alleen op de pagina zelf.</p>'}</div>`}
- ${stil(v) ? '<div><h3>De radar onthoudt hier niets</h3><p>Bij de MIVD en AIVD slaat de radar geen klik, status of notitie op. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
+ ${stil(v) ? '<div><h3>Hier wordt niets onthouden</h3><p>Bij de MIVD en AIVD wordt geen klik, status of notitie opgeslagen. Zo staat nergens dat je interesse hebt.</p></div>' : `<div><h3><label for="note">Notities</label></h3><textarea id="note" placeholder="Bijvoorbeeld wie je kunt bellen">${esc(m.n)}</textarea></div>`}</div>`;
   if (!$('dlg').open) { $('dlg').showModal(); $('dlg').scrollTop = 0 }
 }
 const oordeel = id => [[1, 'Past bij me'], [-1, 'Past niet']].map(([r, t]) => `<button type="button" class="pill" data-r="${r}" data-id="${id}" aria-pressed="${M(id).r === r}">${t}</button>`).join('');
@@ -295,18 +284,18 @@ function effect(v) { EU = null; const voor = V.filter(x => !M(x.id).g).map(x => 
 function weekpagina() {
   const w = week(), af = mijn.wk[w], mm = maandag(), a = basis(), ids = kies(), vs = voorstellen(), lg = [...mijn.log].reverse().slice(0, 12), nr = +w.slice(6);
   const nw = a.filter(v => (v.post ? +D(v.post) : Date.parse(v.eerst)) >= mm).length, dl = a.filter(v => v.dl && dagen(v.dl) <= 7).length;
-  vouw($('p-week'), `<div><h2>Weekcheck, week ${nr}</h2><p>${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar.' : 'Vijf oordelen, dan ben je klaar. De radar verandert niets zonder jouw akkoord.'} Deze week ${nw === 1 ? 'kwam er 1 vacature' : 'kwamen er ' + nw + ' vacatures'} bij en ${dl === 1 ? 'sluit er 1' : 'sluiten er ' + dl}.</p></div>
+  vouw($('p-week'), `<div><h2>Weekcheck, week ${nr}</h2><p>${af ? 'Deze week is afgerond. Maandag staat er een nieuwe klaar.' : 'Vijf oordelen, dan ben je klaar. Er verandert niets zonder jouw akkoord.'} Deze week ${nw === 1 ? 'kwam er 1 vacature' : 'kwamen er ' + nw + ' vacatures'} bij en ${dl === 1 ? 'sluit er 1' : 'sluiten er ' + dl}.</p></div>
  <section><h3>Klopt dit?</h3>${ids.map(id => V.find(v => v.id === id)).filter(Boolean).map(v => `<div class="oord"><span class="lg" aria-hidden="true">${esc(v.m)}</span><div class="wat"><button type="button" class="open" data-open="${v.id}">${esc(v.t)}</button><small>${esc(v.o)}${waar(v)}</small></div>${ring(v.n)}<div class="btns">${oordeel(v.id)}</div>${redenen(v.id)}</div>`).join('') || '<p class="hint">Er zijn nu geen vacatures om te beoordelen.</p>'}</section>
- <section><h3>Voorstellen van de radar</h3>${vs.length ? vs.map((v, i) => `<div class="voor"><b>${esc(v.titel)}</b><p>${esc(v.uitleg)} Effect: ${effect(v)}.</p><div class="btns"><button type="button" class="pill p" data-ja="${i}">Voer door</button><button type="button" class="pill" data-nee="${i}">Niet doen</button></div></div>`).join('') : '<p class="hint">Nog geen voorstellen. Vanaf twee oordelen in dezelfde richting komt de radar met iets.</p>'}</section>
+ <section><h3>Voorstellen</h3>${vs.length ? vs.map((v, i) => `<div class="voor"><b>${esc(v.titel)}</b><p>${esc(v.uitleg)} Effect: ${effect(v)}.</p><div class="btns"><button type="button" class="pill p" data-ja="${i}">Voer door</button><button type="button" class="pill" data-nee="${i}">Niet doen</button></div></div>`).join('') : '<p class="hint">Nog geen voorstellen. Vanaf twee oordelen in dezelfde richting komt hier een voorstel te staan.</p>'}</section>
  <div class="btns"><button type="button" class="pill p" id="rond">${af ? 'Week is afgerond' : 'Rond deze week af'}</button></div>
- <div>${X.zelf.length ? `<details class="vouw" data-k="zelf"><summary>Sites die je zelf moet bekijken <small>${X.zelf.length}</small></summary><p class="hint">Deze sites laten de radar niet toe. Eén keer per week langslopen is genoeg.</p><div class="red">${X.zelf.map(([n, u]) => `<a class="pill" href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></details>` : ''}
+ <div>${X.zelf.length ? `<details class="vouw" data-k="zelf"><summary>Sites die je zelf moet bekijken <small>${X.zelf.length}</small></summary><p class="hint">Deze sites laten automatisch zoeken niet toe. Eén keer per week langslopen is genoeg.</p><div class="red">${X.zelf.map(([n, u]) => `<a class="pill" href="${link(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></details>` : ''}
  <details class="vouw" data-k="woord"><summary>Extra zoekwoorden</summary><label class="sl">Zoek ook op deze woorden bij Defensie<input class="txt" data-t="zoek" value="${esc(G('zoek'))}" placeholder="Bijvoorbeeld: militaire strategie"></label><label class="sl">Laat deze titels altijd door<input class="txt" data-t="erbij" value="${esc(G('erbij'))}" placeholder="Bijvoorbeeld: mission operations"></label><p class="hint">Met komma's ertussen. ${X.token ? 'Dit werkt vanaf de volgende zoekronde.' : 'Dit werkt pas als de sleutel voor gelijk houden is ingesteld.'}</p></details>
  <details class="vouw" data-k="log"><summary>Wat er veranderd is <small>${lg.length || ''}</small></summary><ul class="log">${lg.map(l => `<li class="${l.terug ? 'terug' : ''}">${esc(l.tekst)}<small>${new Date(l.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</small>${l.terug ? '' : `<button type="button" class="pill" data-terug="${l.t}">Draai terug</button>`}</li>`).join('') || '<li>Nog niets aangepast.</li>'}</ul></details>
  <details class="vouw" data-k="claude"><summary>Verslag voor Claude</summary><p class="hint">Wil je iets wat hier niet kan, plak dan het verslag in Claude en zeg wat er anders moet. Vacatures van de MIVD en AIVD staan er nooit in.</p><button type="button" class="pill" id="verslag">Kopieer verslag</button></details></div>`);
 }
 function verslag() {
   const a = Object.values(mijn.m).filter(x => x.i && x.i.ty !== ID && x.t > Date.now() - 35 * 864e5), r = x => `- ${x.i.t}, ${x.i.o} (score ${x.i.n})${(x.w || []).length ? ': ' + x.w.map(w => kl(RED[w])).join(', ') : ''}`, z = Object.entries(mijn.set).filter(([k, x]) => x.v != null && x.v !== STD[k] && !/^(bezoek|nee|kleur|view)/.test(k));
-  return [`Vacatureradar, weekverslag ${week()}`, `Repo: ${X.repo}`, '', 'Past bij me:', ...a.filter(x => x.r === 1 || (x.s && x.r !== -1)).map(r), '', 'Past niet:', ...a.filter(x => x.r === -1 || (x.g && x.r !== 1)).map(r), '', 'Mijn instellingen die afwijken van de standaard:', ...z.map(([k, x]) => `- ${k}: ${x.v}`), '', 'Bronnen die niet werken:', ...X.bronnen.filter(b => !b.ok).map(b => `- ${b.naam}: ${b.melding}`), '', 'Wat ik anders wil:', ''].join('\n');
+  return [`Commandocentrum, weekverslag ${week()}`, `Repo: ${X.repo}`, '', 'Past bij me:', ...a.filter(x => x.r === 1 || (x.s && x.r !== -1)).map(r), '', 'Past niet:', ...a.filter(x => x.r === -1 || (x.g && x.r !== 1)).map(r), '', 'Mijn instellingen die afwijken van de standaard:', ...z.map(([k, x]) => `- ${k}: ${x.v}`), '', 'Bronnen die niet werken:', ...X.bronnen.filter(b => !b.ok).map(b => `- ${b.naam}: ${b.melding}`), '', 'Wat ik anders wil:', ''].join('\n');
 }
 /* ---------- aanpassen ---------- */
 const schuif = (k, t, n, max, stap, f = x => x) => `<label class="sl">${esc(t)}<b data-o="${esc(k)}">${f(n)}</b><input type="range" data-s="${esc(k)}" min="0" max="${max}" step="${stap}" value="${n}"></label>`;
@@ -320,13 +309,12 @@ function cfg() {
  ${deel('land', 'Buiten Nederland', G('eumax') > 0 ? 'Hoogstens ' + G('eumax') + ' vacatures' : 'Staat uit', `<p class="hint">${mv(eu, 'vacature', 'vacatures')} buiten Nederland blijft nu verborgen.</p>${schuif('eumax', 'Hoogstens zoveel vacatures tonen', G('eumax'), 30, 1)}${schuif('eu', 'Alleen vanaf deze score', G('eu'), 95, 5)}${schuif('euaf', 'Aftrek buiten Nederland', G('euaf'), 30, 5)}${schuif('vk', 'Extra aftrek Verenigd Koninkrijk', G('vk'), 30, 5)}`)}
  ${deel('w', 'Hoe de score werkt', 'Wat het zwaarst telt', Object.entries(WL).map(([w, t]) => schuif('w.' + w, t, G('w.' + w), 50, 5)).join('') + schuif('trainee', 'Extra punten voor een traineeship', G('trainee'), 30, 5) + schuif('afd', 'Extra punten voor een afdeling die je zoekt', G('afd'), 30, 5))}
  ${deel('woord', 'Woorden', 'Extra punten of juist verbergen', `<label class="sl" for="t-plus">Extra punten voor deze woorden</label><input class="txt" id="t-plus" data-t="plus" value="${esc(G('plus'))}" placeholder="Bijvoorbeeld: drones, NAVO"><label class="sl" for="t-woord">Verberg vacatures met deze woorden</label><input class="txt" id="t-woord" data-t="woord" value="${esc(G('woord'))}" placeholder="Bijvoorbeeld: vastgoed">`)}
- ${deel('uit', 'Werkgevers aan of uit', uit ? uit + ' uitgezet' : 'Alles staat aan', em.map(o => `<label class="ck"><input type="checkbox" data-u="${esc(o)}"${G('uit.' + o) ? '' : ' checked'}>${esc(o)}</label>`).join(''))}
- ${deel('kleur', 'Kleur', { marine: 'Marineblauw', groen: 'Groen', zwart: 'Zwart' }[G('kleur')], `<div class="kl">${[['marine', 'Marineblauw', '#0c2148'], ['groen', 'Groen', '#004225'], ['zwart', 'Zwart', '#15171c']].map(([n, t, c]) => k(['kleur', n], G('kleur') === n) + `<span class="dot" style="background:${c}"></span>${t}</button>`).join('')}</div>`)}</div>
+ ${deel('uit', 'Werkgevers aan of uit', uit ? uit + ' uitgezet' : 'Alles staat aan', em.map(o => `<label class="ck"><input type="checkbox" data-u="${esc(o)}"${G('uit.' + o) ? '' : ' checked'}>${esc(o)}</label>`).join(''))}</div>
  <div class="btns"><a class="pill" href="#meer">Cijfers en bronnen</a><button type="button" class="pill" id="reset">Zet alles terug</button></div></div>`);
 }
 function teken() {
-  EU = null; document.documentElement.dataset.kleur = G('kleur'); for (const v of V) v.n = score(v);
-  radar(); filters(); if (tab === 'vacatures' || tab === 'bewaard') lijst(); if (tab === 'week') weekpagina(); if (tab === 'meer') meer(); straks(); nav(); meldingen();
+  EU = null; for (const v of V) v.n = score(v);
+  kop(); filters(); if (tab === 'vacatures' || tab === 'bewaard') lijst(); if (tab === 'week') weekpagina(); if (tab === 'meer') meer(); straks(); nav(); meldingen();
 }
 const rust = matchMedia('(prefers-reduced-motion:reduce)');
 const glij = f => document.startViewTransition && !rust.matches && !document.querySelector('dialog[open]') ? document.startViewTransition(f) : f();
@@ -344,7 +332,7 @@ function oudWachtwoord() {
 /* ---------- nieuwe gegevens ophalen ---------- */
 async function ververs() { try { const s = await json('data/status.json'); if (!s || s.tijd === X.tijd) return false; const p = await json('data/state.enc'); X = await maakOpen(p, key); standaard(); gegevens(); teken(); return true } catch { return false } }
 async function zoekNu() {
-  try { const r = await gh('/actions/workflows/radar.yml/dispatches', { method: 'POST', body: '{"ref":"main"}' }); if (r.status === 404) throw 0; toast('De radar zoekt. Over ongeveer vijf minuten staat het resultaat hier.', 0, '', 9000); clearInterval(klaarVoor); let n = 0; klaarVoor = setInterval(async () => { if (++n > 20) return clearInterval(klaarVoor); if (await ververs()) { clearInterval(klaarVoor); toast('Nieuwe ronde binnen') } }, 45e3) } catch { toast('Zoeken starten lukt niet. De sleutel mist het recht Actions.') }
+  try { const r = await gh('/actions/workflows/radar.yml/dispatches', { method: 'POST', body: '{"ref":"main"}' }); if (r.status === 404) throw 0; toast('Er wordt gezocht. Over ongeveer vijf minuten staat het resultaat hier.', 0, '', 9000); clearInterval(klaarVoor); let n = 0; klaarVoor = setInterval(async () => { if (++n > 20) return clearInterval(klaarVoor); if (await ververs()) { clearInterval(klaarVoor); toast('Nieuwe ronde binnen') } }, 45e3) } catch { toast('Zoeken starten lukt niet. De sleutel mist het recht Actions.') }
 }
 /* ---------- klikken ---------- */
 const wissel = (a = [], x) => a.includes(x) ? a.filter(y => y !== x) : [...a, x], vind = id => V.find(v => v.id === id) || bewaarde().find(v => v.id === id);
@@ -356,7 +344,7 @@ function doe(a, id) {
 }
 document.addEventListener('click', e => {
   const t = e.target, c = s => t.closest(s), id = c('[data-id]')?.dataset.id || nu; let b; if (!X) return;
-  if (b = c('[data-b]')) return detail(b.dataset.b); if (b = c('[data-a]')) return doe(b.dataset.a, c('.card')?.dataset.id || nu); if (b = c('[data-open]')) return detail(b.dataset.open);
+  if (b = c('[data-a]')) return doe(b.dataset.a, c('.card')?.dataset.id || nu); if (b = c('[data-open]')) return detail(b.dataset.open);
   if (b = c('[data-r]')) { const v = vind(b.dataset.id), r = +b.dataset.r; merk(v, { r: M(v.id).r === r ? 0 : r, w: r === 1 ? [] : M(v.id).w || [] }); if (tab === 'week') weekpagina(); if ($('dlg').open) detail(v.id); return }
   if (b = c('[data-w2]')) { const v = vind(b.dataset.id); merk(v, { w: wissel(M(v.id).w, b.dataset.w2) }); if (tab === 'week') weekpagina(); if ($('dlg').open) detail(v.id); return }
   if (b = c('[data-w3]')) { const m = mijn.m[b.dataset.id]; if (m) { m.w = [b.dataset.w3]; m.r = -1; m.t = Date.now(); bewaar(); toast('Onthouden. Je ziet het terug in de Weekcheck.') } return }

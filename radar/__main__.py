@@ -3,7 +3,7 @@ import datetime as dt, hashlib, html, json, os, re, sys, traceback
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from . import slot, tekst, zeef
+from . import mail, slot, tekst, zeef
 from .bronnen import DETAIL, WIJZE
 from .web import Geblokkeerd, Web
 
@@ -306,15 +306,15 @@ def main():
                 oud = slot.open_(pak, key)
                 cache = slot.open_(json.loads((VORIG / "cache.enc").read_text()), key)
             except Exception:
-                print("Vorige gegevens horen bij een ander wachtwoord. De radar begint opnieuw.")
+                print("Vorige gegevens horen bij een ander wachtwoord. Alles begint opnieuw.")
                 key = None
         if key is None:
             zout = os.urandom(16)
             key = slot.sleutel(ww, zout)
-    c = json.loads(json.dumps(C))
+    c, mijn = json.loads(json.dumps(C)), {}
     if key and (VORIG / "mijn.enc").exists():
         try:
-            m = slot.open_(json.loads((VORIG / "mijn.enc").read_text()), key)
+            m = mijn = slot.open_(json.loads((VORIG / "mijn.enc").read_text()), key)
             lijst = lambda k: [x.strip().lower() for x in str(((m.get("set") or {}).get(k) or {}).get("v") or "").split(",") if len(x.strip()) > 2]
             c["zoektermen_rijk"] += lijst("zoek")[:15]
             c["altijd"] = lijst("erbij")[:30]
@@ -382,7 +382,7 @@ def main():
     uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan", "Te senior")}
     bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
-             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies", "bonus_afdeling")},
+             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies", "bonus_afdeling", "werkgever_waarde", "ervaring_waarde")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}
     tok = (os.environ.get("RADAR_TOKEN") or "").strip()
     if tok:
@@ -393,6 +393,10 @@ def main():
         cache = {k: v for k, v in cache.items() if v.get("op", "") > dagen(VANDAAG, -30)}
         (UIT / "state.enc").write_text(json.dumps(slot.dicht(staat, key, zout)))
         (UIT / "cache.enc").write_text(json.dumps(slot.dicht(cache, key, zout)))
+    if C.get("mail_publiek"):
+        eigenaar, _, repo = staat["repo"].partition("/")
+        week = mail.maak(los, vv, C, mijn, NU, f"https://{eigenaar.lower()}.github.io/{repo}/")
+        (UIT / "weekmail.enc").write_text(json.dumps(mail.verzegel(week, C["mail_publiek"])))
     if proef:
         staat.pop("token", None)
         (UIT / "proef.json").write_text(json.dumps({**staat, "alle_weg": weg}, ensure_ascii=False, indent=1))
