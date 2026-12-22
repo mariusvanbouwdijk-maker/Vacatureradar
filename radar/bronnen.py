@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 from lxml import etree
 from .tekst import datum
 from .web import Web
+from .zeef import regio
 
 
 def greenhouse(w, b, c):
@@ -338,5 +339,27 @@ def rijk_detail(w, b, v):
     return uit
 
 
-WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, kaart=kaart, lijst=lijst, bamboohr=bamboohr, breezy=breezy, pinpoint=pinpoint, koppen=koppen, rijk=rijk)
-DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, kaart=pagina_detail, lijst=pagina_detail, breezy=pagina_detail, bamboohr=bamboohr_detail, rijk=rijk_detail)
+def volglijst(w, b, c):
+    """Buitenlandse bedrijven die nu geen vestiging in Nederland hebben. Alleen hun vacatures in Nederland komen door."""
+    uit, mis, n = [], [], 0
+    for via, wie in b["lijst"].items():
+        for naam, code in wie.items():
+            n += 1
+            try:
+                for v in WIJZE[via](w, {"naam": naam, "code": code, "url": code if "//" in code else f"https://{code}.jobs.personio.de" if via == "personio" else "", "plaats": ""}, c):
+                    if v.get("p") and regio(v["p"], c["plaatsen_voorkeur"], c["plaatsen_dichtbij"]) in ("ams", "pref", "ver"):
+                        uit.append({**v, "org": naam, "kort": re.sub(r"[^A-Z0-9]", "", naam)[:3] or naam[:2].upper(), "_via": via})
+            except Exception:
+                mis.append(naam)
+    b["_volgt"], b["_mis"] = n - len(mis), mis
+    if len(mis) > n / 2:
+        raise RuntimeError("meer dan de helft van de vacaturesites reageert niet")
+    return uit
+
+
+def volglijst_detail(w, b, v):
+    return DETAIL[v["_via"]](w, b, v) if v.get("_via") in DETAIL else {}
+
+
+WIJZE = dict(volglijst=volglijst, greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, kaart=kaart, lijst=lijst, bamboohr=bamboohr, breezy=breezy, pinpoint=pinpoint, koppen=koppen, rijk=rijk)
+DETAIL = dict(volglijst=volglijst_detail, greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, kaart=pagina_detail, lijst=pagina_detail, breezy=pagina_detail, bamboohr=bamboohr_detail, rijk=rijk_detail)

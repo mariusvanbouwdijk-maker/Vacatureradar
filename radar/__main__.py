@@ -150,7 +150,7 @@ def maak(b, v, c, rijk, dienst, i):
     if ct_c is None:
         ct_c, ct = tekst.contract(alles)
     org = v.get("org") or b["naam"]
-    kort = b["kort"]
+    kort = v.get("kort") or b["kort"]
     if rijk:
         kort = next((k for k, p in KORT if re.search(p, org + " " + v["u"], re.I)), "RO")
         org = kort if kort in ("MIVD", "AIVD", "NCTV", "NCSC", "DICTU") else org
@@ -181,6 +181,8 @@ def lees(b, c, cache):
     try:
         ruw = WIJZE[b["via"]](w, b, c)
         st["gelezen"] = len(ruw)
+        if "_volgt" in b:
+            st["volgt"] = b["_volgt"]
         mis = 0
         for v in ruw:
             try:
@@ -332,7 +334,7 @@ def main():
     for b, (st, uit, w2) in zip(bs, res):
         # een bron die eerst veel had en nu ineens leeg is, telt als kapot
         vor = vorige.get(st["naam"], {})
-        if st["ok"] and not st["gelezen"] and vor.get("gelezen", 0) >= 3:
+        if st["ok"] and not st["gelezen"] and "volgt" not in st and vor.get("gelezen", 0) >= 3:
             st.update(ok=False, melding="ineens leeg, waarschijnlijk is de site veranderd")
         st["goed_op"] = NU.isoformat(timespec="minutes") if st["ok"] else vor.get("goed_op", "")
         for v in uit:

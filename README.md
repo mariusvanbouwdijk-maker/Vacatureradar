@@ -41,6 +41,10 @@ Een werkgever toevoegen kan met één regel als hij een van deze systemen gebrui
 
 Zet er `"streng": true` bij voor werkgevers buiten defensie. Dan komen alleen titels door over crisis, security, geopolitiek of public affairs. Bij `"type": "cyber"` komen alleen strategie, markt en product door.
 
+## Volglijst
+
+`Marktkaart defensie en ruimtevaart` in `bronnen.json` volgt bedrijven die nu geen vestiging in Nederland hebben. De radar leest hun vacatures en toont alleen wat in Nederland is. Onder `lijst` staat per vacaturesysteem de naam en de code. Onder `zonder_site` staan bedrijven zonder vacaturesite die de radar kan lezen. Opent zo'n bedrijf een kantoor in Nederland, geef het dan een eigen regel.
+
 ## Hoe het werkt
 
 1. `.github/workflows/radar.yml` start drie keer per dag `python -m radar`.

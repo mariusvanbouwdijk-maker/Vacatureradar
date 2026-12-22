@@ -73,6 +73,11 @@ for titel, soort, ja in (("Business Developer", "schaal", 1), ("Account Manager 
 b = {"naam": "Proef", "type": "schaal", "kort": "P", "via": "nep"}
 assert [(m.maak(b, {"t": "Business Developer", "p": p, "u": "https://x/" + p, "html": HTML}, C, False, False, "x")[0] or {}).get("r") for p in ("Amsterdam", "Delft", "Eindhoven, Netherlands", "Groningen, Netherlands", "Maastricht, Netherlands", "Groningen or Amsterdam")] == ["ams", "pref", "ver", None, None, "ams"]
 assert tekst.ervaring("Manager", "Minimaal 3 jaar werkervaring", "")[0] == "drie" and tekst.ervaring("Manager", "Minimaal 4 jaar werkervaring", "")[0] == "boven"
+bronnen.WIJZE["nep2"] = lambda w, b, c: [{"t": "Business Developer", "p": p, "u": f"https://{b['code']}/{i}", "html": HTML} for i, p in enumerate(("Austin, TX", "The Hague, Netherlands", "Berlin"))] if b["code"] != "stuk" else 1 / 0
+VL = {"naam": "Lijst", "type": "schaal", "kort": "L", "via": "volglijst", "lijst": {"nep2": {"Bedrijf Een": "een", "Bedrijf Twee": "twee", "Bedrijf Drie": "stuk"}}}
+r = bronnen.volglijst(None, VL, C)
+assert [(x["org"], x["p"]) for x in r] == [("Bedrijf Een", "The Hague, Netherlands"), ("Bedrijf Twee", "The Hague, Netherlands")] and VL["_volgt"] == 2 and VL["_mis"] == ["Bedrijf Drie"], r
+n = m.maak(VL, r[0], C, False, False, "x")[0]; assert n["o"] == "Bedrijf Een" and n["p"] == "Den Haag" and n["m"] == "BE", n
 assert m.paginatekst('<script>{"menu":{"description":"kort"},"description":"\\u003Cp\\u003ESolliciteren is \\u0022nu\\u0022 mogelijk\\u003C\\/p\\u003E"}</script>') == ['Solliciteren is "nu" mogelijk']
 import re
 wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
