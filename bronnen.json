@@ -48,7 +48,6 @@
     {"naam": "PhotonFirst", "type": "schaal", "kort": "PF", "via": "pagina", "url": "https://workat.photonfirst.com/", "link": "/vacancies/[^/]+/?$", "plaats": "Alkmaar"},
     {"naam": "Qualinx", "type": "schaal", "kort": "QX", "via": "recruitee", "code": "qualinx"},
     {"naam": "SandGrain", "type": "schaal", "kort": "SG", "via": "pagina", "url": "https://sandgrain.com/about-us/careers/", "link": "/careers/[^/]+/?$", "plaats": "Eindhoven"},
-    {"naam": "SenseGlove", "type": "schaal", "kort": "SGL", "via": "pagina", "url": "https://senseglove.com/careers/", "link": "/careers/[^/]+/?$", "plaats": "Delft"},
     {"naam": "Spherical Systems", "type": "schaal", "kort": "SPH", "via": "breezy", "code": "spherical"},
     {"naam": "Perciv AI", "type": "schaal", "kort": "PAI", "via": "pagina", "url": "https://perciv.factorialhr.com/", "link": "/job_posting/", "plaats": "Delft"},
     {"naam": "Elitac Wearables", "type": "schaal", "kort": "EW", "via": "pagina", "url": "https://elitacwearables.com/careers/", "link": "/career/[^/]+/?$", "plaats": "Utrecht"},

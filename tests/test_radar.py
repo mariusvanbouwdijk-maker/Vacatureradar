@@ -38,6 +38,7 @@ try: m.main(); raise AssertionError("te kort wachtwoord geaccepteerd")
 except SystemExit: pass
 for x, y in (("5+ years in radar", 5), ("minimaal twee jaar werkervaring", 2), ("de afgelopen 8 jaar in Nederland gewoond", None)): assert (tekst.jaren(x, True) or [None])[0] == y, x
 assert tekst.taal_te_ver([], "Fluent English and German") and not tekst.taal_te_ver([], "Fluent English, German is a plus")
+for x, y in (("The Netherlands", "Nederland"), ("Amsterdam Netherlands", "Amsterdam"), ("The Hague, Netherlands", "Den Haag"), ("Berlin; Munich", "Berlijn of München")): assert zeef.plaats_kort(x) == y, (x, zeef.plaats_kort(x))
 assert zeef.regio("Berlin, Germany", ["delft"]) == "eu" and zeef.regio("Austin, TX", ["delft"]) == ""
 from radar import bronnen
 C = json.loads((m.W / "instellingen.json").read_text("utf-8"))
