@@ -19,10 +19,13 @@ Handige knoppen in `instellingen.json`:
 | Regel | Wat het doet |
 | --- | --- |
 | `onderwerpen` → `waarde` | Van 0 tot 1: hoe hoog een onderwerp op de lijst komt |
-| `titel_regels` | Titels met een patroon weglaten bij de overheid (`reden`) of naar een ander onderwerp verplaatsen (`naar`) |
+| `titel_regels` | Titels met een patroon naar een ander onderwerp verplaatsen |
+| `overheid` | Welke functies bij de overheid door mogen, en welke afdelingen extra punten krijgen |
+| `rijk_werkgevers` | Welke onderdelen van het Rijk meedoen |
 | `beleid_alleen_met` | Beleidsbanen komen alleen door als de titel of de taken hierover gaan |
-| `zware_functies` | Banen die 3 jaar ervaring of meer vragen: `privaat`, `alles` of `nergens` |
-| `buitenland_vanaf`, `buitenland_max`, `buitenland_aftrek`, `aftrek_vk` | Hoe streng de radar is buiten Nederland |
+| `zware_functies` | Banen die meer dan 3 jaar ervaring vragen tonen bij `privaat`, `alles` of `nergens` |
+| `plaatsen_dichtbij`, `plaatsen_voorkeur`, `plaatsen_weg` | Plaatsen die hoger scoren, of juist afvallen |
+| `buitenland_vanaf`, `buitenland_max`, `buitenland_aftrek`, `aftrek_vk` | Hoe streng de radar is buiten Nederland. Met `buitenland_max` op 0 toont hij niets |
 
 Een werkgever toevoegen kan met één regel als hij een van deze systemen gebruikt:
 
@@ -36,7 +39,7 @@ Een werkgever toevoegen kan met één regel als hij een van deze systemen gebrui
 | `teamtailor`, `personio` | eigen adres | gebruik `url` |
 | `kaart` | site met een sitemap.xml | gebruik `url` van de sitemap en `link` als patroon van een vacatureadres |
 
-Zet er `"streng": true` bij voor werkgevers buiten defensie. Dan komen alleen titels door over crisis, security, geopolitiek of public affairs.
+Zet er `"streng": true` bij voor werkgevers buiten defensie. Dan komen alleen titels door over crisis, security, geopolitiek of public affairs. Bij `"type": "cyber"` komen alleen strategie, markt en product door.
 
 ## Hoe het werkt
 

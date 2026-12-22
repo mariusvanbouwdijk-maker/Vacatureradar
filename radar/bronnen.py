@@ -313,7 +313,9 @@ def rijk(w, b, c):
     if not gelukt:
         raise RuntimeError("de lijst met vacatures is leeg, de site is waarschijnlijk veranderd")
     wg = [x.lower() for x in c["rijk_werkgevers"]]  # bij andere rijkswerkgevers telt alleen een titel die echt over crisis of veiligheid gaat
-    code = re.compile(r"-(DEF|MIVD|AIVD|RDI|DICT)-20\d\d", re.I)
+    code = re.compile(r"-(DEF|MIVD|AIVD|KLU|KL|KM|KMAR|JFC)-20\d\d", re.I)
+    if c.get("rijk_alleen"):
+        return [v for v in uit.values() if any(x in v["org"].lower() for x in wg) or code.search(v["u"])]
     for v in uit.values():
         v["streng"] = not (any(x in v["org"].lower() for x in wg) or code.search(v["u"]))
     return list(uit.values())

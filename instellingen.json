@@ -1,10 +1,10 @@
 {
   "_uitleg": "Hier stuur je de radar bij. 'waarde' loopt van 0 tot 1: hoe hoger, hoe beter het onderwerp scoort. Woorden zijn hoofdletterongevoelig.",
   "gewichten": {
-    "th": 35,
+    "th": 45,
     "e": 25,
     "x": 25,
-    "r": 10,
+    "r": 15,
     "p": 5,
     "c": 10
   },
@@ -40,11 +40,105 @@
         "risk intelligence",
         "geopolitical risk",
         "security risk analyst",
-        "strategisch analist"
+        "strategisch analist",
+        "strategic analyst",
+        "strategisch onderzoeker",
+        "strategic analysis"
+      ]
+    },
+    "markt": {
+      "naam": "Nieuwe markten en klanten",
+      "waarde": 1.0,
+      "woorden": [
+        "business development",
+        "business developer",
+        "market development",
+        "marktontwikkel",
+        "business strategist",
+        "new business",
+        "growth manager",
+        "growth associate",
+        "growth analyst",
+        "capture manager",
+        "capture and proposal",
+        "bid manager",
+        "tender manager",
+        "proposal strategist",
+        "market analyst",
+        "market manager",
+        "commercial manager",
+        "commercial associate",
+        "commercial analyst",
+        "commercial specialist",
+        "commercial officer",
+        "commercial network",
+        "commercieel manager",
+        "commercieel medewerker",
+        "partnership",
+        "partner manager",
+        "alliances",
+        "relatiemanager",
+        "customer engagement",
+        "go-to-market",
+        "international expansion"
+      ]
+    },
+    "strategie": {
+      "naam": "Strategie",
+      "waarde": 0.9,
+      "woorden": [
+        "founders associate",
+        "founder's associate",
+        "founder’s associate",
+        "chief of staff",
+        "strategy",
+        "strategist",
+        "strategie",
+        "strateeg",
+        "strategic projects",
+        "strategic initiatives",
+        "corporate development",
+        "venture",
+        "special projects",
+        "deployment strategist"
+      ]
+    },
+    "product": {
+      "naam": "Product verbeteren",
+      "waarde": 0.85,
+      "woorden": [
+        "product specialist",
+        "product manager",
+        "product owner",
+        "product analyst",
+        "productmanager",
+        "mission specialist",
+        "product strategy",
+        "product lead",
+        "product operations",
+        "productspecialist",
+        "product expert",
+        "user experience researcher",
+        "application specialist",
+        "applicatiespecialist"
+      ]
+    },
+    "pa": {
+      "naam": "Overheidsrelaties",
+      "waarde": 0.8,
+      "woorden": [
+        "public affairs",
+        "government affairs",
+        "government relations",
+        "liaison",
+        "stakeholder",
+        "external affairs",
+        "european affairs",
+        "eu affairs"
       ]
     },
     "beleid": {
-      "naam": "Veiligheidsbeleid",
+      "naam": "Internationaal veiligheidsbeleid",
       "waarde": 0.8,
       "woorden": [
         "beleidsmedewerker",
@@ -67,7 +161,7 @@
     },
     "crisis": {
       "naam": "Crisis en continuïteit",
-      "waarde": 0.9,
+      "waarde": 0.7,
       "woorden": [
         "crisismanage",
         "crisisbeheers",
@@ -96,72 +190,37 @@
         "crisiscoör"
       ]
     },
-    "programma": {
-      "naam": "Programma en innovatie",
-      "waarde": 0.9,
+    "opstap": {
+      "naam": "Accountbeheer en verkoop",
+      "waarde": 0.65,
       "woorden": [
-        "programme manager",
-        "program manager",
-        "project manager",
-        "projectmanager",
-        "projectleider",
-        "programmamanager",
-        "innovatiemanager",
-        "innovation manager",
-        "project officer",
-        "projectsecretaris",
-        "project coordinator",
-        "deployment strategist",
-        "project lead",
-        "pmo",
-        "programme associate",
-        "chief of staff",
-        "founders associate",
-        "founder's associate",
-        "strategy associate",
-        "program associate",
-        "programmacoördinator",
-        "projectcoördinator",
-        "programmasecretaris",
-        "project management",
-        "programme management",
-        "program management"
+        "sales manager",
+        "sales representative",
+        "sales development",
+        "sales & account",
+        "sales executive",
+        "account executive",
+        "accountmanager",
+        "account manager",
+        "customer success"
       ]
     },
-    "product": {
-      "naam": "Product",
-      "waarde": 0.8,
+    "handel": {
+      "naam": "Exportregels en compliance",
+      "waarde": 0.65,
       "woorden": [
-        "product specialist",
-        "product manager",
-        "product owner",
-        "product analyst",
-        "productmanager",
-        "mission specialist"
-      ]
-    },
-    "pa": {
-      "naam": "Overheidsrelaties",
-      "waarde": 0.75,
-      "woorden": [
-        "public affairs",
-        "government affairs",
-        "government relations",
-        "liaison",
-        "stakeholder",
-        "accountmanager veiligheid",
-        "external affairs",
-        "partnerships",
-        "european affairs",
-        "eu affairs",
-        "accountmanager maritiem",
-        "accountmanager defensie",
-        "relatiemanager"
+        "trade compliance",
+        "export control",
+        "exportcontrole",
+        "export compliance",
+        "regulatory & compliance",
+        "compliance manager",
+        "regulatory affairs"
       ]
     },
     "security": {
       "naam": "Security",
-      "waarde": 0.8,
+      "waarde": 0.6,
       "woorden": [
         "security officer",
         "security adviseur",
@@ -189,44 +248,41 @@
         "security & information"
       ]
     },
-    "handel": {
-      "naam": "Exportregels en compliance",
-      "waarde": 0.8,
+    "programma": {
+      "naam": "Programma en innovatie",
+      "waarde": 0.55,
       "woorden": [
-        "trade compliance",
-        "export control",
-        "exportcontrole",
-        "export compliance",
-        "regulatory & compliance",
-        "compliance manager",
-        "regulatory affairs"
+        "programme manager",
+        "program manager",
+        "project manager",
+        "projectmanager",
+        "projectleider",
+        "programmamanager",
+        "innovatiemanager",
+        "innovation manager",
+        "project officer",
+        "projectsecretaris",
+        "project coordinator",
+        "project lead",
+        "pmo",
+        "programme associate",
+        "program associate",
+        "programmacoördinator",
+        "projectcoördinator",
+        "programmasecretaris",
+        "project management",
+        "programme management",
+        "program management"
       ]
     },
-    "markt": {
-      "naam": "Business development",
-      "waarde": 0.45,
-      "woorden": [
-        "business development",
-        "business developer",
-        "capture manager",
-        "bid manager",
-        "tender manager",
-        "market analyst",
-        "commercial associate"
-      ]
-    },
-    "sales": {
-      "naam": "Verkoopondersteuning",
-      "waarde": 0,
-      "woorden": [
-        "sales enablement",
-        "sales support",
-        "sales operations"
-      ]
+    "infosec": {
+      "naam": "Informatiebeveiliging",
+      "waarde": 0.2,
+      "woorden": []
     },
     "operatie": {
       "naam": "Operations, toezicht en subsidies",
-      "waarde": 0.2,
+      "waarde": 0.1,
       "woorden": [
         "operational manager",
         "operations manager",
@@ -236,14 +292,17 @@
         "grant manager",
         "proposal manager",
         "business operations",
-        "operations associate",
-        "strategy & operations"
+        "operations associate"
       ]
     },
-    "infosec": {
-      "naam": "Informatiebeveiliging",
-      "waarde": 0.5,
-      "woorden": []
+    "sales": {
+      "naam": "Verkoopondersteuning",
+      "waarde": 0.1,
+      "woorden": [
+        "sales enablement",
+        "sales support",
+        "sales operations"
+      ]
     }
   },
   "titel_weg": {
@@ -368,18 +427,16 @@
       "loopbaan",
       "compensation",
       "bedrijfsvoering",
-      "informatiehuishouding"
+      "informatiehuishouding",
+      "insurance"
     ],
-    "Verkoop met targets": [
-      "account executive",
-      "sales manager",
+    "Verkoop op seniorniveau": [
       "sales director",
-      "sales representative",
-      "area manager",
-      "key account",
-      "regional sales",
       "head of sales",
-      "after sales"
+      "after sales",
+      "after-sales",
+      "aftersales",
+      "area manager"
     ],
     "Te senior": [
       "director",
@@ -438,77 +495,81 @@
     "bureauhoofd",
     "innovatiemanager",
     "project lead",
-    "facility security"
+    "facility security",
+    "business developer"
   ],
   "zoektermen_rijk": [
     "inlichtingen",
-    "nationale veiligheid",
+    "inlichtingenanalist",
+    "analist Defensie",
     "strategische analyse",
     "geopolitiek",
+    "militaire strategie",
+    "strategie Defensie",
+    "Directie Internationale Aangelegenheden",
+    "Directie Strategie en Kennis",
+    "Joint Force Command",
+    "Maritieme Inlichtingen",
+    "internationale veiligheid",
+    "internationaal Defensie",
     "hybride dreigingen",
     "OSINT",
-    "crisisbeheersing",
-    "crisismanagement",
-    "bedrijfscontinuïteit",
-    "weerbaarheid",
-    "beleidsmedewerker Defensie",
-    "projectleider Defensie",
-    "innovatiemanager",
-    "security adviseur",
-    "informatiebeveiliging Defensie",
     "NAVO",
-    "internationaal Defensie",
-    "Buitenlandse Zaken beleidsmedewerker",
-    "traineeship"
+    "beleidsmedewerker Defensie",
+    "stafofficier",
+    "innovatiemanager",
+    "innovatie Defensie",
+    "projectleider Defensie"
   ],
   "rijk_werkgevers": [
     "defensie",
     "inlichtingen",
-    "nctv",
-    "terrorismebestrijding",
-    "cyber security centrum",
-    "justitie en veiligheid",
-    "buitenlandse zaken",
     "marechaussee",
-    "kustwacht",
-    "digitale infrastructuur",
-    "dictu",
-    "ssc-ict",
-    "infrastructuur en waterstaat",
     "krijgsmacht",
     "luchtmacht",
-    "marine",
-    "commit"
+    "landmacht",
+    "marine"
   ],
   "plaatsen_voorkeur": [
-    "amsterdam",
-    "den haag",
-    "the hague",
     "'s-gravenhage",
-    "rijswijk",
+    "aalsmeer",
+    "almere",
+    "amersfoort",
+    "amstelveen",
+    "amsterdam",
+    "badhoevedorp",
+    "beverwijk",
+    "bunnik",
     "delft",
+    "den haag",
+    "diemen",
+    "duivendrecht",
+    "frederikkazerne",
+    "haarlem",
+    "hilversum",
+    "hoofddorp",
+    "huis ter heide",
+    "huizen",
+    "ijmuiden",
+    "katwijk",
+    "leiden",
+    "maasland",
+    "nieuw-vennep",
+    "noordwijk",
+    "purmerend",
+    "rijswijk",
     "rotterdam",
     "schiedam",
-    "zoetermeer",
-    "leiden",
-    "katwijk",
-    "noordwijk",
-    "utrecht",
-    "amersfoort",
-    "soesterberg",
-    "huis ter heide",
-    "bunnik",
-    "duivendrecht",
-    "hoofddorp",
     "schiphol",
-    "haarlem",
-    "diemen",
-    "nieuw-vennep",
-    "maasland",
-    "hilversum",
-    "huizen",
+    "soesterberg",
+    "the hague",
+    "utrecht",
+    "velsen",
     "voorburg",
-    "frederikkazerne"
+    "weesp",
+    "zaandam",
+    "zaanstad",
+    "zoetermeer"
   ],
   "titel_negeren": [
     "business intelligence",
@@ -538,15 +599,9 @@
     "2027-10"
   ],
   "buitenland_aftrek": 10,
-  "buitenland_max": 6,
-  "zware_functies": "privaat",
+  "buitenland_max": 0,
+  "zware_functies": "nergens",
   "titel_regels": [
-    {
-      "reden": "Informatiebeveiliging buiten defensie",
-      "titel": "information security|informatiebeveilig|informatieveilig|informatie beveiliging|\\bciso\\b|\\bensia\\b",
-      "alleen_overheid": true,
-      "behalve": "defensie|marechaussee|luchtmacht|landmacht|MIVD|AIVD|NCSC|NCTV"
-    },
     {
       "titel": "information security|informatiebeveilig|informatieveilig|informatie beveiliging|\\bciso\\b|\\bensia\\b",
       "naar": "infosec"
@@ -557,5 +612,64 @@
     }
   ],
   "beleid_alleen_met": "\\boperaties\\b|\\boperations\\b|operationele (?:inzet|planning|plannen|aansturing)|militaire (?:operatie|inzet|plan|missie)|planvorming|defensieplan|inlichting|\\bintelligence\\b|geopoliti|\\bNAVO\\b|\\bNATO\\b|\\bmissies\\b|internationale veiligheid|international security|hybride (?:dreiging|oorlog)|statelijke (?:dreiging|actor)",
-  "aftrek_vk": 10
+  "aftrek_vk": 10,
+  "rijk_alleen": true,
+  "plaatsen_dichtbij": [
+    "amsterdam",
+    "schiphol",
+    "hoofddorp",
+    "haarlem",
+    "amstelveen",
+    "diemen",
+    "duivendrecht",
+    "nieuw-vennep",
+    "badhoevedorp",
+    "aalsmeer",
+    "zaandam",
+    "zaanstad",
+    "weesp",
+    "almere",
+    "hilversum",
+    "huizen",
+    "velsen",
+    "ijmuiden",
+    "beverwijk",
+    "purmerend"
+  ],
+  "plaatsen_weg": [
+    "groningen",
+    "eelde",
+    "delfzijl",
+    "eemshaven",
+    "veendam",
+    "hoogezand",
+    "maastricht",
+    "heerlen",
+    "sittard",
+    "geleen",
+    "kerkrade"
+  ],
+  "bonus_afdeling": 10,
+  "cyber_alleen": [
+    "markt",
+    "product",
+    "strategie",
+    "pa",
+    "intel"
+  ],
+  "overheid": {
+    "_uitleg": "Bij de overheid komen alleen functies door over strategie, geopolitiek, inlichtingen of internationale zaken. Innovatie en operationele projecten mogen mee, maar scoren lager.",
+    "afdelingen": {
+      "Internationale Aangelegenheden": "Directie Internationale Aangelegenheden|\\bDIA\\b",
+      "Militaire Strategie": "Directie Militaire Strategie",
+      "Strategie en Kennis": "Directie Strategie en Kennis|\\bDSK\\b",
+      "Joint Force Command": "Joint Force Command|\\bJFC\\b",
+      "Maritieme Inlichtingen": "Maritieme Inlichtingen"
+    },
+    "titel_ja": "inlichting|intelligence|analist|analyst|analyse|strateg|geopolit|internationa|\\bNAVO\\b|\\bNATO\\b|osint|weging|dreiging|missies|attach|liaison|assessment|diploma[ct]i|bilatera|oekra|rusland|china|midden-oosten|indo-pacific|protection of civilians",
+    "titel_nee": "\\bICT\\b|\\bIT\\b|\\bIV\\b|\\bGIS\\b|cyber|informatie ?-?beveilig|informatie(?:voorziening|planning|manage|huishoud|analist)|device|\\bdata|software|applicati|netwerk|digita|technisch|technical|engineer|beheer|infrastructuur|vastgoed|\\bzorg|genees|medisch|opleiding|personeel|jurid|logist|materieel|communicatie|milieu|bedrijfsanalist|business analist|functioneel|proces|kosten|financ|artificial|techniek|\\bAI\\b|assortiment|\\bassm\\b",
+    "operationeel": "\\boefen\\w*|gereedstel\\w*|operationele inzet|\\boperaties\\b|\\beenheden\\b|\\bmissies\\b|slagkracht|gevechts\\w*",
+    "ict": "\\bICT\\b|\\bIT\\b|software|applicatie\\w*|IT-\\w+|ICT-\\w+|migraties",
+    "defensiestaf": "Joint Warfare|Multidomein|Directie Plannen|Directie Operaties"
+  }
 }

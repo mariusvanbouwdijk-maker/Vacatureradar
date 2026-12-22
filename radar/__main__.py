@@ -12,13 +12,15 @@ UIT, VORIG = W / "uit", W / "vorig"
 C, B, F = (json.loads((W / f).read_text("utf-8")) for f in ("instellingen.json", "bronnen.json", "vooruitblik.json"))
 NU = dt.datetime.now(dt.timezone.utc)
 VANDAAG = NU.date().isoformat()
-TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie", "lokaal": "Regionale overheid"}
+TYPE = {"schaal": "Start-up of scale-up", "groot": "Groot defensiebedrijf", "kennis": "Kennisinstituut", "vitaal": "Bedrijf buiten defensie", "lokaal": "Regionale overheid", "cyber": "Cyberbedrijf"}
 VERSIE = hashlib.sha1(b"".join((W / "radar" / f).read_bytes() for f in ("tekst.py", "zeef.py", "__main__.py"))).hexdigest()[:8]  # andere regels: alles opnieuw bekijken
 DIENST = re.compile(r"\b(MIVD|AIVD)\b|Militaire Inlichtingen|Algemene Inlichtingen", re.I)
 KORT = [("MIVD", r"MIVD|Militaire Inlichtingen"), ("AIVD", r"AIVD|Algemene Inlichtingen"), ("NCTV", r"NCTV|Terrorismebestrijding"), ("NCSC", r"NCSC|Cyber Security Centrum"),
         ("DICTU", r"DICTU"), ("RDI", r"RDI\b|Digitale Infrastructuur"), ("BZ", r"Buitenlandse Zaken"), ("KMar", r"Marechaussee"), ("KW", r"Kustwacht"), ("JenV", r"Justitie en Veiligheid"),
         ("IenW", r"Infrastructuur en Waterstaat"), ("DEF", r"Defensie|DEF-")]
 
+RIJKSCODE = re.compile(r"-(DEF|KLU|KL|KM|KMAR|CZSK|CLAS|CLSK|DOSCO|DOSC|COMMIT|MIVD|AIVD|JFC|BS)(?:-20\d\d|\d{4})-\d+$")
+KAMER = re.compile(r"kamer(?:brie|vra|stuk|deba)\w*|debat(?:ten)?\b|parlementa?ir\w*", re.I)
 ONDERDEEL = {"KLU": "Luchtmacht, Defensie", "KL": "Landmacht, Defensie", "CLAS": "Landmacht, Defensie", "KM": "Marine, Defensie", "CZSK": "Marine, Defensie", "KMAR": "Koninklijke Marechaussee, Defensie", "DOSCO": "Defensie", "DOSC": "Defensie", "COMMIT": "Defensie", "DMO": "Defensie", "BS": "Defensie", "DEF": "Defensie"}
 
 
@@ -33,11 +35,19 @@ def nr(u):
 def verwerk(b, v, c, w, cache):
     """Geeft (vacature, '') of (None, reden)."""
     rijk = b["type"] == "rijk"
+    if b["type"] == "lokaal" and (code := RIJKSCODE.search(v["u"])):
+        rijk = v["rijk"] = True
+        v["org"] = v.get("org") or ONDERDEEL.get(code[1], "")
+        o = c["overheid"]  # deze site heeft honderden functies: eerst op de titel zeven, dan pas openen
+        if not re.search(o["titel_ja"] + r"|innovat|proje[ck]t|program|beleid|policy|stafofficier|\bJFC\b|\bDIA\b", v["t"], re.I):
+            return None, "Overheid zonder strategie, inlichtingen of innovatie"
+    if rijk and re.search(c["overheid"]["titel_nee"], v["t"], re.I) and not re.search("innovat", v["t"], re.I):
+        return None, "ICT, techniek of ondersteuning bij de overheid"
     if v.get("sch") and v["sch"] not in c["schalen_ophalen"]:
         return None, "Andere salarisschaal"
-    if not rijk and v.get("p") and not zeef.regio(v["p"], c["plaatsen_voorkeur"]) and not re.search(r"\d+ (locations|locaties)|remote", v["p"], re.I):
+    if not rijk and v.get("p") and not zeef.regio(v["p"], c["plaatsen_voorkeur"], c["plaatsen_dichtbij"]) and not re.search(r"\d+ (locations|locaties)|remote", v["p"], re.I):
         return None, "Buiten Europa"
-    reden = zeef.titel_weg(v["t"], c)
+    reden = titelreden(v, c, rijk)
     if reden:
         return None, reden
     dienst = bool(DIENST.search(v.get("org", "") + " " + v["u"]))
@@ -72,8 +82,16 @@ def beleid_raak(patroon, titel, rs):
     return len({x.lower() for x in re.findall(patroon, rol, re.I)}) >= 2
 
 
+def titelreden(v, c, rijk):
+    """Bij de overheid heet een functie in schaal 10 of 11 soms ook senior, dan telt de schaal."""
+    t = v["t"]
+    if (rijk or v.get("rijk")) and v.get("sch") in c["schalen"]:
+        t = re.sub(r"\b(?:senior|sr\.?)(?!\w)", "", t, flags=re.I)
+    return zeef.titel_weg(t, c)
+
+
 def maak(b, v, c, rijk, dienst, i):
-    reden = zeef.titel_weg(v["t"], c)
+    reden = titelreden(v, c, rijk)
     if reden:
         return None, reden
     rs = tekst.regels(v.get("html", ""))
@@ -83,7 +101,9 @@ def maak(b, v, c, rijk, dienst, i):
         v["p"] = b.get("plaats") or "Nederland"
     if v.get("dl", "") > dagen(VANDAAG, 365):  # sommige sites vullen een datum ver in de toekomst in
         v["dl"] = ""
-    r = zeef.regio(v.get("p", ""), c["plaatsen_voorkeur"]) or ("ver" if rijk or b["type"] == "lokaal" else "")
+    if any(x in v.get("p", "").lower() for x in c.get("plaatsen_weg", [])) and zeef.regio(v["p"], c["plaatsen_voorkeur"]) != "pref":
+        return None, "Groningen of Zuid-Limburg"
+    r = zeef.regio(v.get("p", ""), c["plaatsen_voorkeur"], c["plaatsen_dichtbij"]) or ("ver" if rijk or b["type"] == "lokaal" else "")
     if not r:
         return None, "Buiten Europa"
     if b["type"] == "lokaal":
@@ -91,10 +111,7 @@ def maak(b, v, c, rijk, dienst, i):
         v["sch"] = int(m.group(1)) if m else 0
         if v["sch"] and v["sch"] not in c["schalen_ophalen"]:
             return None, "Andere salarisschaal"
-        code = re.search(r"-(?!GM)([A-Z]{2,6})(?:-20\d\d|\d{4})-\d+$", v["u"])
-        if code:
-            rijk = True
-            v["org"] = v.get("org") or ONDERDEEL.get(code[1], "")
+    rijk = rijk or bool(v.get("rijk"))
     if v.get("streng", b.get("streng")):
         if r == "eu":
             return None, "Buiten Nederland"
@@ -102,17 +119,23 @@ def maak(b, v, c, rijk, dienst, i):
             return None, "Ander onderwerp"
     trainee = bool(re.search(r"trainee|graduate program", v["t"], re.I))
     th = zeef.thema(v["t"], alles if rijk and not v.get("streng") else "", dienst, c) or ("pa" if dienst and re.search("accountmanager", v["t"], re.I) else "intel" if dienst else "programma" if trainee else "")
-    if not th:
+    if not th and not rijk:
         return None, "Ander onderwerp"
     for g in c.get("titel_regels", []):
-        if not re.search(g["titel"], v["t"], re.I):
-            continue
-        if "naar" in g:
-            th = th if dienst else g["naar"]
-        elif (not g.get("alleen_overheid") or rijk or b["type"] == "lokaal") and not re.search(g["behalve"], v.get("org", "") + " " + v["u"], re.I):
-            return None, g["reden"]
-    if (th == "beleid" or re.search(r"beleid|policy", v["t"], re.I)) and not dienst and c.get("beleid_alleen_met") and not beleid_raak(c["beleid_alleen_met"], v["t"], rs):
+        if re.search(g["titel"], v["t"], re.I):
+            th = g["naar"]
+    afd, kam, beleidstitel = "", 0, re.search(r"beleid|policy", v["t"], re.I)
+    ok_beleid = bool(beleidstitel) and beleid_raak(c["beleid_alleen_met"], v["t"], rs)
+    if rijk:
+        rol = " ".join(tekst._blok(rs, tekst.ROL) or rs[:40])[:5000]
+        th, afd = zeef.overheid(v["t"], rol, alles, c["overheid"], ok_beleid)
+        if not th:
+            return None, "Overheid zonder strategie, inlichtingen of innovatie"
+        kam = int(len(KAMER.findall(alles)) >= 2)
+    elif (th == "beleid" or beleidstitel) and not ok_beleid:
         return None, "Beleid zonder link met operaties, inlichtingen of geopolitiek"
+    if b["type"] == "cyber" and (th not in c["cyber_alleen"] or re.search(r"\bsales|account|threat|cyber|analyst", v["t"], re.I)):
+        return None, "Cyberbedrijf, geen strategie, markt of product"
     taal = tekst.taal_te_ver(rs, eis or alles[:6000])
     if taal:
         return None, taal
@@ -135,9 +158,9 @@ def maak(b, v, c, rijk, dienst, i):
     if begin and tekst.datum(begin) == v.get("dl"):
         begin = ""
     return {"id": i, "m": kort, "o": org, "ty": "Inlichtingendienst" if dienst else "Ministerie van Defensie" if rijk and re.search(r"Defensie|Marechaussee|Kustwacht|MINDEF", org, re.I) else "Overheid" if rijk else TYPE[b["type"]], "t": zeef.titel_net(v["t"]), "p": zeef.plaats_kort(v.get("p", "")) or "Niet genoemd", "r": r,
-            "lane": zeef.baan(v["t"], th), "th": th, "exp": exp, "jr": jr, "ex": ex, "tech": tekst.technisch(eis), "sch": v.get("sch") or 0,
+            "lane": zeef.baan(v["t"], th), "th": th, "exp": exp, "jr": jr, "ex": ex, "tech": tekst.technisch(eis or alles[:7000]), "sch": v.get("sch") or 0,
             "sal": v.get("sal") or tekst.salaris(alles), "h": v.get("h", ""), "c": ct_c, "ct": (v.get("ct") if rijk else "") or ct, "post": v["post"] if v.get("post", "") > dagen(VANDAAG, -400) else "", "dl": v.get("dl", ""),
-            "start": begin, "tr": int(trainee), "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
+            "start": begin, "tr": int(trainee), "afd": afd, "kam": kam, "u": v["u"], "s": tekst.samenvatting(rs), "q": q}, ""
 
 
 def leesbaar(e):
@@ -308,7 +331,7 @@ def main():
     status.append(stv)
     # dubbele: zelfde titel en werkgever op meerdere plaatsen
     zien, los, codes, verzamel = {}, [], set(), {b["naam"] for b in B["bronnen"] if b.get("verzamel")}  # liever de werkgever zelf dan een verzamelsite
-    for v in sorted(vac.values(), key=lambda v: (v["bron"] in verzamel, v["bron"] != "Rijksoverheid", {"pref": 0, "ver": 1, "eu": 2}[v["r"]])):
+    for v in sorted(vac.values(), key=lambda v: (v["bron"] in verzamel, v["bron"] != "Rijksoverheid", {"ams": 0, "pref": 1, "ver": 2, "eu": 3}[v["r"]])):
         k = (v["o"].lower(), re.sub(r"\W+", "", v["t"].lower()), v["sch"]) + ((v["p"], v["dl"]) if v["sch"] else ())
         m = re.search(r"-([A-Z]{2,6}(?:-20\d\d|\d{4})-\d+)$", v["u"])  # dezelfde vacature staat op meer overheidssites
         if k in zien or m and m.group(1) in codes:
@@ -337,7 +360,7 @@ def main():
     uniek = {(x[0].lower(), x[1]): x for x in weg if x[2] not in ("Techniek", "HR, finance of administratie", "Buiten Europa", "Andere salarisschaal", "Stage of bijbaan", "Te senior")}
     bijna = sorted(uniek.values(), key=lambda x: (x[2] == "Ander onderwerp", x[1]))[:120]
     staat = {"v": 1, "tijd": NU.isoformat(timespec="minutes"), "vac": los, "arch": arch, "weg": sorted(tel.items(), key=lambda x: -x[1]), "bijna": bijna,
-             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies")},
+             "bronnen": status, "vooruit": vv, "zelf": [[b["naam"], b["zelf"]] for b in B["bronnen"] if b.get("zelf")], "std": {k: C[k] for k in ("gewichten", "schalen", "buitenland_vanaf", "aftrek_techniek", "bonus_traineeship", "start", "buitenland_aftrek", "buitenland_max", "aftrek_vk", "zware_functies", "bonus_afdeling")},
              "onderwerpen": {k: [o["naam"], o["waarde"]] for k, o in C["onderwerpen"].items()}, "repo": os.environ.get("GITHUB_REPOSITORY", "")}
     tok = (os.environ.get("RADAR_TOKEN") or "").strip()
     if tok:

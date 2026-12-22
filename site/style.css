@@ -62,7 +62,7 @@ select{min-height:44px;border:1px solid var(--line);border-radius:12px;backgroun
 @media(hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #0b1b3a1f;border-color:var(--acc)}}
 .ct{display:flex;align-items:center;gap:7px;min-height:44px}
 .tag{border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600;background:var(--b,var(--field));color:var(--t,var(--ink))}
-.tag.new{background:var(--acc);color:var(--on)}
+.tag.new{background:var(--acc);color:var(--on)}.tag.warn{background:#fdf0cf;color:#7a5200}
 .ring{margin-inline-start:auto;width:46px;height:46px;border-radius:50%;display:grid;place-content:center;font-weight:800;font-size:15px;background:radial-gradient(var(--card) 60%,transparent 62%),conic-gradient(var(--acc) calc(var(--n)*1%),var(--line) 0)}
 .br{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start}
 .lg{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);display:grid;place-content:center;font-weight:800;font-size:16px;color:var(--acc);background:var(--bg)}

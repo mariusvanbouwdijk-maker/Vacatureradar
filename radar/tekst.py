@@ -111,12 +111,14 @@ def ervaring(titel, eis, alles, sch=0, maxj=4):
             return "laag", n, "Vraagt " + zin
         if n == 3 and re.search(r"sterke motivatie|heb je minder|encourage you to apply|even if you", eis + alles[:6000], re.I):
             return "mits", n, "Vraagt " + zin + ", minder is bespreekbaar"
+        if n == 3:
+            return "drie", n, "Vraagt " + zin
         return ("boven" if n <= maxj else "teveel"), n, "Vraagt " + zin
     if re.search(r"\b(junior|graduate|starter|trainee|associate|young professional)", titel, re.I):
         return "laag", None, "Instapniveau volgens de titel"
     if re.search(r"enige (werk)?ervaring|eerste (relevante )?werkervaring|recent(ly)? graduat|pas afgestudeerd|entry.level|some experience|geen ervaring", eis or alles, re.I):
         return "laag", None, "Weinig ervaring gevraagd"
-    if re.search(r"ruime (werk|praktijk)?-?\s?ervaring|extensive experience|substantial experience|proven track record|experienced (?:project|programme|program|product|security)|aantoonbare praktijkervaring|significant experience|je bent ervaren|ervaren (?:professional|adviseur|analist)", eis or alles, re.I):
+    if re.search(r"ruime (werk|praktijk)?-?\s?ervaring|extensive experience|substantial experience|experienced (?:project|programme|program|product|security)|aantoonbare praktijkervaring|significant experience|je bent ervaren|ervaren (?:professional|adviseur|analist)", eis or alles, re.I):
         return "ruim", None, "Vraagt ruime ervaring"
     if sch >= 12:
         return "boven", None, "Schaal " + str(sch) + " wijst op een zwaardere functie"
@@ -126,7 +128,7 @@ def ervaring(titel, eis, alles, sch=0, maxj=4):
 TECH = re.compile(r"(degree|diploma|opleiding|background|achtergrond|studie|master|bachelor|bsc|msc)[^.;•]{0,80}(engineering|technical|technische|computer science|informatica|physics|natuurkunde|"
                   r"electrical|mechanical|aerospace|elektrotechniek|werktuigbouw|ict)|technisch(e)? (opleiding|achtergrond|studie|bagage|expert)|gedegen technische", re.I)
 BREED = re.compile(r"business|bedrijfskund|bestuurskund|political|politic|social|international relations|internationale betrekkingen|veiligheidskunde|communication|"
-                   r"any (field|discipline)|related field|willekeurige|management studies|rechten|law", re.I)
+                   r"any (field|discipline)|willekeurige|management studies|rechten|law", re.I)
 
 
 def technisch(eis):

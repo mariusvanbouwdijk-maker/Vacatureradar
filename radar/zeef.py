@@ -14,8 +14,10 @@ def past(woord, tekst):
     return re.search(r"(?<!\w)" + re.escape(woord), tekst) is not None
 
 
-def regio(p, voorkeur):
+def regio(p, voorkeur, dichtbij=()):
     l = p.lower()
+    if any(x in l for x in dichtbij):
+        return "ams"
     if any(x in l for x in voorkeur):
         return "pref"
     if NL.search(p) or _nl2.search(p):
@@ -94,6 +96,36 @@ def thema(titel, tekst, dienst, c):
         if n[k] >= 3:
             return k
     return ""
+
+
+def afdeling(titel, alles, o):
+    """Bij welke afdeling hoort de functie echt? Vacatures noemen vaak ook andere afdelingen, die tellen niet mee."""
+    for naam, x in o["afdelingen"].items():
+        hier = rf"(aan de slag|werk(?:en|t|zaamheden)?\b|geplaatst|verricht|bevindt zich|terecht|deel uit|onderdeel|als [\w -]{{4,60}}?)[^.]{{0,170}}\b(?:bij|binnen|van|in)\b[^.]{{0,60}}(?:{x})"
+        if re.search(x, titel) or re.search(hier, alles) or len(re.findall(x, alles)) >= 3:
+            return naam
+    return ""
+
+
+def overheid(titel, rol, alles, o, beleid):
+    """Geeft (onderwerp, afdeling) of (None, '') als de functie niet over strategie, inlichtingen, internationaal of innovatie gaat."""
+    if re.search(o["titel_nee"], titel, re.I) and not re.search(r"innovat", titel, re.I):
+        return None, ""
+    afd = afdeling(titel, alles, o)
+    ict = len(re.findall(o["ict"], rol)) >= 3
+    if re.search(r"inlichting|intelligence|osint|weging|dreiging|anal[iy]st|analyse|assessment", titel, re.I):
+        return ("intel" if not ict else None), afd
+    if re.search(r"strateg|geopolit", titel, re.I):
+        return "strategie", afd
+    if re.search(o["titel_ja"], titel, re.I) or re.search(r"beleid|policy", titel, re.I) and (afd or beleid):
+        return "beleid", afd
+    if re.search(r"innovat", titel, re.I) and not ict:
+        return "programma", afd
+    if afd and not ict:
+        return ("programma" if re.search(r"proje[ck]t|program", titel, re.I) else "strategie"), afd
+    if re.search(r"proje[ck]t|program", titel, re.I) and not ict and len({x.lower()[:7] for x in re.findall(o["operationeel"], rol, re.I) + re.findall(o["defensiestaf"], alles)}) >= 2:
+        return "programma", afd
+    return None, ""
 
 
 def baan(titel, th):

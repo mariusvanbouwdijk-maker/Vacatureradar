@@ -2,25 +2,13 @@
   "_uitleg": "Programma's die later opengaan, events en open sollicitaties. 'kop' koppelt een programma aan het overzicht van het Rijk, dan werkt de radar de data zelf bij. Bij 'volg' kijkt de radar of de pagina al open staat.",
   "straks": [
     {
-      "wanneer": "10 maart",
-      "jaar": "2027",
-      "vanaf": "2027-03-10",
-      "tot": "2027-03-24",
-      "titel": "Rijks I-Traineeship, track cyber",
-      "tekst": "2 jaar, 36 uur, €3.496 bruto per maand. Je kiest voor ICT, data of cyber en doet drie opdrachten bij het Rijk.",
-      "let_op": "Sluit 24 maart om 12.00 uur volgens het overzicht; de eigen pagina noemt 25 maart. Ga uit van de 24e.",
-      "url": "https://www.werkenvoornederland.nl/starters/traineeships/rijks-i-traineeship",
-      "kop": "Rijks I-Traineeship"
-    },
-    {
-      "wanneer": "Begin april",
-      "jaar": "2027",
-      "vanaf": "2027-04-01",
-      "titel": "Rijkstraineeprogramma",
-      "tekst": "2 jaar vanaf 1 september, 36 uur, vanaf €3.496 bruto per maand. Meerdere werkplekken bij het Rijk en partners.",
-      "let_op": "Een plek bij Defensie of JenV is niet gegarandeerd.",
-      "url": "https://www.werkenvoornederland.nl/starters/traineeships/het-rijkstraineeprogramma",
-      "kop": "Rijkstraineeprogramma"
+      "wanneer": "Onbekend",
+      "jaar": "",
+      "vanaf": "",
+      "titel": "Officier Inlichtingen en Veiligheid, Marine",
+      "tekst": "Militaire functie in Den Helder.",
+      "let_op": "Op de pagina kun je je aanmelden voor een bericht.",
+      "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644"
     },
     {
       "wanneer": "Voorjaar",
@@ -50,25 +38,6 @@
       "let_op": "Vraagt een technische master. Bel vooraf of een uitzondering kan.",
       "url": "https://www.thalestraineeship.nl/",
       "volg": true
-    },
-    {
-      "wanneer": "September",
-      "jaar": "2027",
-      "vanaf": "2027-09-01",
-      "titel": "Internationaal beleidsmedewerker Buitenlandse Zaken",
-      "tekst": "3 jaar in Den Haag, daarna eventueel naar een post. €4.132 tot €6.275 bruto per maand.",
-      "let_op": "In 2026 alleen intern. In september 2027 volgt nieuws over een externe ronde.",
-      "url": "https://www.werkenvoornederland.nl/starters/traineeships/internationaal-beleidsmedewerker-buitenlandse-zaken",
-      "kop": "Internationaal Beleidsmedewerker Buitenlandse Zaken"
-    },
-    {
-      "wanneer": "Onbekend",
-      "jaar": "",
-      "vanaf": "",
-      "titel": "Officier Inlichtingen en Veiligheid, Marine",
-      "tekst": "Militaire functie in Den Helder.",
-      "let_op": "Op de pagina kun je je aanmelden voor een bericht.",
-      "url": "https://werkenbijdefensie.nl/vacatures/militaire-vacatures/officier-inlichtingen-veiligheid-hbowo-e29644"
     }
   ],
   "dicht": "niet mogelijk|niet meer mogelijk|gesloten|mogelijk vanaf|opent (op|in|weer)|houd deze pagina|niet open|binnenkort|currently closed|not open",

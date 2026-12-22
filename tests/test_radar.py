@@ -29,7 +29,7 @@ s, p2 = ronde(); t = {v["t"]: v for v in s["vac"]}
 assert p1["zout"] == p2["zout"], "zout moet gelijk blijven, anders klopt de onthouden sleutel niet"
 assert "Mission Lead Operations" in t and "Crisis Manager" in t and "T" in t["Crisis Manager"]["eerst"], t.keys()
 assert [v["t"] for v in s["arch"]] == ["Project Manager"], "dienst hoort niet in het archief"
-TR, m.C = m.C, {**m.C, "titel_regels": [{"titel": "public affairs", "reden": "Test", "behalve": "zzz"}]}
+TR, m.C = m.C, {**m.C, "titel_weg": {**m.C["titel_weg"], "Test": ["public affairs"]}}
 s, _ = ronde(); assert "Public Affairs Officer" not in {v["t"] for v in s["vac"]} and [v["t"] for v in s["arch"]] == ["Project Manager"], "strengere zeef is niet hetzelfde als gesloten"
 m.C = TR; ronde()
 PAG["Beta"] = None; s, _ = ronde(); t = {v["t"] for v in s["vac"]}
@@ -54,11 +54,26 @@ for t, ja in (("Adviseur crisisbeheersing", 1), ("Beleidsadviseur parkeren", 0),
     assert zeef.raak_buiten(t, zeef.thema(t, "", False, C)) == bool(ja), t
 def past(titel, soort, u, org="", html=HTML):
     return m.maak({"naam": "Proef", "type": soort, "kort": "P", "via": "nep"}, {"t": titel, "p": "Den Haag", "u": u, "org": org, "html": html}, C, soort == "rijk", False, "x")
-NAVO = HTML.replace("defence projects", "NAVO en geopolitiek")
-for titel, soort, org, html, ja in (("Information Security Officer", "rijk", "Ministerie van Justitie en Veiligheid", HTML, 0), ("Information Security Officer", "rijk", "Ministerie van Defensie", HTML, 1), ("Information Security Officer", "vitaal", "Schiphol", HTML, 1),
-                                 ("Beleidsmedewerker weerbaarheid", "rijk", "Ministerie van Justitie en Veiligheid", HTML, 0), ("Beleidsmedewerker weerbaarheid", "rijk", "Ministerie van Defensie", NAVO, 1), ("Beleidsmedewerker NAVO", "rijk", "Ministerie van Defensie", HTML, 1)):
-    n, reden = past(titel, soort, "https://x/" + titel.replace(" ", "-"), org, html); assert bool(n) == bool(ja), (titel, org, reden)
+def tekst_(rol): return HTML.replace("As our Project Manager you will coordinate defence projects with customers and partners across Europe every day.", rol)
+DIA = tekst_("Je gaat aan de slag bij de Directie Internationale Aangelegenheden en werkt aan de samenwerking met bondgenoten. Je schrijft Kamerbrieven en bereidt debatten voor.")
+OEF = tekst_("Je leidt een project voor de gereedstelling van eenheden en organiseert oefeningen in Nederland en daarbuiten.")
+VAN = tekst_("Je werkt aan gebouwen. Je stemt af met onder andere de Directie Militaire Strategie en de Directie Internationale Aangelegenheden.")
+D, J = "Ministerie van Defensie", "Ministerie van Justitie en Veiligheid"
+for titel, org, html, th, afd in (("Beleidsmedewerker NAVO", D, HTML, "beleid", ""), ("Beleidsmedewerker Afrika", D, DIA, "beleid", "Internationale Aangelegenheden"), ("Medewerker plannen", D, DIA, "strategie", "Internationale Aangelegenheden"),
+                                  ("Strategisch adviseur vastgoed", D, HTML, None, ""), ("Inlichtingenanalist", D, HTML, "intel", ""), ("Analist data en cyber", D, HTML, None, ""), ("Innovatiemanager", D, HTML, "programma", ""),
+                                  ("Projectleider oefeningen", D, OEF, "programma", ""), ("Projectleider huisvesting", D, VAN, None, ""), ("Security Adviseur", D, HTML, None, "")):
+    n, reden = past(titel, "rijk", "https://x/" + titel.replace(" ", "-"), org, html)
+    assert (n and n["th"]) == th and (not n or n["afd"] == afd), (titel, reden, n and (n["th"], n["afd"]))
+assert past("Beleidsmedewerker Afrika", "rijk", "https://x/k", D, DIA)[0]["kam"] == 1
+n = {"naam": "P", "type": "rijk", "kort": "P", "via": "nep"}
+for sch, ja in ((11, 1), (12, 0)): assert bool(m.maak(n, {"t": "Sr. Adviseur Militaire Strategie", "p": "Den Haag", "u": "https://x/s", "org": D, "sch": sch, "html": HTML}, C, True, False, "x")[0]) == bool(ja), sch
+for titel, soort, ja in (("Business Developer", "schaal", 1), ("Account Manager Defence", "schaal", 1), ("Commercial Manager", "groot", 1), ("Sales Director", "schaal", 0), ("Sales Engineer", "schaal", 0), ("Founder's Associate", "schaal", 1),
+                         ("Business Developer", "cyber", 1), ("Account Manager", "cyber", 0), ("Information Security Officer", "cyber", 0), ("Threat Intelligence Analyst", "cyber", 0), ("Product Manager", "cyber", 1)):
+    assert bool(past(titel, soort, "https://x/" + titel)[0]) == bool(ja), (titel, soort, past(titel, soort, "https://x/q")[1])
+b = {"naam": "Proef", "type": "schaal", "kort": "P", "via": "nep"}
+assert [(m.maak(b, {"t": "Business Developer", "p": p, "u": "https://x/" + p, "html": HTML}, C, False, False, "x")[0] or {}).get("r") for p in ("Amsterdam", "Delft", "Eindhoven, Netherlands", "Groningen, Netherlands", "Maastricht, Netherlands", "Groningen or Amsterdam")] == ["ams", "pref", "ver", None, None, "ams"]
+assert tekst.ervaring("Manager", "Minimaal 3 jaar werkervaring", "")[0] == "drie" and tekst.ervaring("Manager", "Minimaal 4 jaar werkervaring", "")[0] == "boven"
 import re
 wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
-assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "gemeenten horen eruit"
+assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "alleen Defensie en de diensten"
 print("alles goed")
