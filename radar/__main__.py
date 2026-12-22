@@ -273,9 +273,9 @@ def main():
     stv["goed_op"] = NU.isoformat(timespec="minutes") if stv["ok"] else vorige.get(stv["naam"], {}).get("goed_op", "")
     status.append(stv)
     # dubbele: zelfde titel en werkgever op meerdere plaatsen
-    zien, los, codes = {}, [], set()
-    for v in sorted(vac.values(), key=lambda v: (v["bron"] != "Rijksoverheid", {"pref": 0, "ver": 1, "eu": 2}[v["r"]])):
-        k = (v["o"], re.sub(r"\W+", "", v["t"].lower()), v["sch"]) + ((v["p"], v["dl"]) if v["sch"] else ())
+    zien, los, codes, verzamel = {}, [], set(), {b["naam"] for b in B["bronnen"] if b.get("verzamel")}  # liever de werkgever zelf dan een verzamelsite
+    for v in sorted(vac.values(), key=lambda v: (v["bron"] in verzamel, v["bron"] != "Rijksoverheid", {"pref": 0, "ver": 1, "eu": 2}[v["r"]])):
+        k = (v["o"].lower(), re.sub(r"\W+", "", v["t"].lower()), v["sch"]) + ((v["p"], v["dl"]) if v["sch"] else ())
         m = re.search(r"-([A-Z]{2,6}(?:-20\d\d|\d{4})-\d+)$", v["u"])  # dezelfde vacature staat op meer overheidssites
         if k in zien or m and m.group(1) in codes:
             continue

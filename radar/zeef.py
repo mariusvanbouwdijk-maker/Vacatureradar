@@ -40,7 +40,7 @@ def plaats_kort(p):
     nl = [x for x in d if NL.search(x) or _nl2.search(x)]
     uit = []
     for x in nl or [x for x in d if EU.search(x)] or d:
-        k = [y.strip() for y in x.split(",") if y.strip()]
+        k = [re.sub(r"(?<=\w)\s+(the )?(netherlands|nederland)$", "", y.strip(), flags=re.I) for y in x.split(",") if y.strip()]
         if nl:
             k = [STEDEN.get(y.lower(), y) for y in k if not re.fullmatch(r"(the )?(netherlands|nederland)|nld?|(noord|zuid)-holland|utrecht", y, re.I) or y == k[0] and not re.search("netherl|nederl", y, re.I)] or ["Nederland"]
             uit.append(k[0])

@@ -117,8 +117,43 @@
   "open_sollicitatie": [
     {
       "titel": "Fiducial, Delft",
-      "tekst": "Zocht eerder een junior security officer",
+      "tekst": "Software voor autonome drones. Vacatures staan op Built In",
       "url": "https://builtin.com/company/fiducial/jobs"
+    },
+    {
+      "titel": "Emergent Swarm Solutions, Delft",
+      "tekst": "Software voor dronezwermen",
+      "url": "https://emergentswarms.com/"
+    },
+    {
+      "titel": "Tective, Delft",
+      "tekst": "Drones die zelf starten en landen",
+      "url": "https://www.tective.nl/#careers"
+    },
+    {
+      "titel": "LiveDrop, Eindhoven",
+      "tekst": "Gegevens offline overdragen",
+      "url": "https://livedrop.eu/"
+    },
+    {
+      "titel": "BeephoniX, Utrecht",
+      "tekst": "Drones opsporen met geluid",
+      "url": "https://beephonix.com/"
+    },
+    {
+      "titel": "NAVO-innovatiefonds, Amsterdam",
+      "tekst": "Investeert in defensietechnologie",
+      "url": "https://www.nif.fund/"
+    },
+    {
+      "titel": "Motanka, Amsterdam en Kyiv",
+      "tekst": "Investeert in Oekraïense technologie",
+      "url": "https://motanka.vc/"
+    },
+    {
+      "titel": "SecFund, Tilburg",
+      "tekst": "Investeert in start-ups voor Defensie",
+      "url": "https://www.secfund.nl/"
     },
     {
       "titel": "Rheinmetall Defence, Ede",

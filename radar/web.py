@@ -6,7 +6,7 @@ import requests
 
 NAAM = "Vacatureradar/1.0 (persoonlijke vacaturezoeker, enkele keren per dag)"
 OPEN_API = ("boards-api.greenhouse.io", "boards-api.eu.greenhouse.io", "api.lever.co", "api.ashbyhq.com")
-PAUZE = {"www.werkenvoornederland.nl": .8, "werkenbijdefensie.nl": 1.0}
+PAUZE = {"www.werkenvoornederland.nl": .8, "werkenbijdefensie.nl": 1.0, "jobs.nif.fund": 1.0}
 _l, _slot, _robots = threading.Lock(), {}, {}
 
 

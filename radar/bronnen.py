@@ -132,7 +132,8 @@ def pagina(w, b, c):
                 t = re.sub(r"\s+", " ", (l.find(["h2", "h3", "h4"]) or l).get_text(" ")).strip()
                 if u not in uit:
                     uit[u], nieuw = {"t": "", "p": b.get("plaats", ""), "u": u}, nieuw + 1
-                if len(t) > len(uit[u]["t"]) and not re.match(r"(lees|bekijk|read|view|apply|more|meer|solliciteer)", t, re.I):
+                t = re.sub(r"^[^A-Za-z0-9(]+", "", t)
+                if re.search(r"[A-Za-z]{4}", t) and len(t) > len(uit[u]["t"]) and not re.match(r"(lees|bekijk|read|view|apply|more|meer|solliciteer)", t, re.I):
                     m = re.search(r"\s*werklocatie:\s*([A-Z][\w' ]+?)\s+werk", t)
                     if m:
                         uit[u]["p"] = m.group(1)
@@ -141,8 +142,8 @@ def pagina(w, b, c):
         if not nieuw:
             break
     for v in uit.values():
-        if len(v["t"]) < 5:
-            v["t"] = re.sub(r"[-_]+", " ", urlsplit(v["u"]).path.rstrip("/").split("/")[-1]).strip().capitalize()
+        if len(v["t"]) < 5 or len(v["t"]) > 80:  # geen titel of een hele tekst in de link: neem het webadres
+            v["t"] = _slug(v["u"]).capitalize()
     return list(uit.values())
 
 
@@ -178,6 +179,53 @@ def pagina_detail(w, b, v):
     if d.get("validThrough"):
         uit["dl"] = datum(d["validThrough"])
     return uit
+
+
+def bamboohr(w, b, c):
+    uit = []
+    for j in w.haal(f"https://{b['code']}.bamboohr.com/careers/list").json().get("result", []):
+        l, a = j.get("location") or {}, j.get("atsLocation") or {}
+        uit.append({"t": j["jobOpeningName"], "p": ", ".join(dict.fromkeys(x for x in (l.get("city") or a.get("city"), a.get("country")) if x)) or b.get("plaats", ""), "u": f"https://{b['code']}.bamboohr.com/careers/{j['id']}", "h": j.get("employmentStatusLabel") or ""})
+    return uit
+
+
+def bamboohr_detail(w, b, v):
+    j = (w.haal(v["u"] + "/detail").json().get("result") or {}).get("jobOpening") or {}
+    return {"html": j.get("description", ""), "post": datum(j.get("datePosted"))}
+
+
+def breezy(w, b, c):
+    return [{"t": j["name"], "p": (j.get("location") or {}).get("name", "") + ", " + (((j.get("location") or {}).get("country") or {}).get("name") or ""), "u": j["url"], "post": datum(j.get("published_date"))} for j in w.haal(f"https://{b['code']}.breezy.hr/json").json()]
+
+
+def pinpoint(w, b, c):
+    uit = []
+    for j in w.haal(f"https://{b['code']}.pinpointhq.com/postings.json").json().get("data", []):
+        l = j.get("location") or {}
+        tekst = "".join(f"<h3>{H.escape(j.get(k + '_header') or '')}</h3>{j.get(k) or ''}" for k in ("description", "key_responsibilities", "skills_knowledge_expertise", "benefits"))
+        uit.append({"t": j["title"], "p": ", ".join(dict.fromkeys(x for x in (l.get("city"), l.get("name")) if x)), "u": j["url"], "html": tekst, "h": j.get("employment_type_text") or "", "dl": datum(j.get("deadline_at"))})
+    return uit
+
+
+ROLWOORD = re.compile(r"\b(\w*medewerker|manager|officer|analist|analyst|specialist|coordinator|coördinator|adviseur|advisor|consultant|associate|medewerker|projectleider|engineer|developer|technician|technicus|monteur|lead|pilot|intern|internship|stage|traineeship|trainee|sales|operator|assistant|director)\b", re.I)
+
+
+def koppen(w, b, c):
+    """Kleine bedrijven zonder vacaturesysteem: de functies staan als kopjes op één pagina."""
+    s, uit = BeautifulSoup(w.haal(b["url"]).text, "lxml"), {}
+    for x in s(["script", "style", "nav", "header", "footer", "form"]):
+        x.decompose()
+    for e in s.find_all(["h2", "h3", "h4", "h5", "summary", "button", "strong"]):
+        t = re.sub(r"\s+", " ", e.get_text(" ")).strip(" .:-–")
+        if not 7 < len(t) < 75 or not ROLWOORD.search(t) or re.search(r"[?!]|\b(we|our|ons|onze|you|je|jouw|wij|open|apply|email|contact)\b", t, re.I):
+            continue
+        tekst, n = [], e
+        while (n := n.find_next(["p", "li", "h2", "h3", "h4", "h5", "summary"])) and len(tekst) < 40:
+            if n.name in ("h2", "h3", "summary") and ROLWOORD.search(n.get_text(" ")):
+                break
+            tekst.append(str(n))
+        uit.setdefault(t.lower(), {"t": t, "p": b["plaats"], "u": b["url"] + "#" + re.sub(r"\W+", "-", t.lower()).strip("-"), "html": "".join(tekst)})
+    return list(uit.values())
 
 
 def lijst(w, b, c):
@@ -288,5 +336,5 @@ def rijk_detail(w, b, v):
     return uit
 
 
-WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, kaart=kaart, lijst=lijst, rijk=rijk)
-DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, kaart=pagina_detail, lijst=pagina_detail, rijk=rijk_detail)
+WIJZE = dict(greenhouse=greenhouse, lever=lever, workable=workable, recruitee=recruitee, ashby=ashby, workday=workday, teamtailor=teamtailor, personio=personio, pagina=pagina, kaart=kaart, lijst=lijst, bamboohr=bamboohr, breezy=breezy, pinpoint=pinpoint, koppen=koppen, rijk=rijk)
+DETAIL = dict(greenhouse=greenhouse_detail, workday=workday_detail, pagina=pagina_detail, kaart=pagina_detail, lijst=pagina_detail, breezy=pagina_detail, bamboohr=bamboohr_detail, rijk=rijk_detail)

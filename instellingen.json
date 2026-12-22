@@ -129,7 +129,13 @@
         "project management",
         "programme management",
         "program management",
-        "proposal manager"
+        "proposal manager",
+        "operational manager",
+        "operations manager",
+        "grant proposal",
+        "proposal writer",
+        "training consultant",
+        "grant manager"
       ]
     },
     "product": {
@@ -157,7 +163,10 @@
         "external affairs",
         "partnerships",
         "european affairs",
-        "eu affairs"
+        "eu affairs",
+        "accountmanager maritiem",
+        "accountmanager defensie",
+        "relatiemanager"
       ]
     },
     "security": {
@@ -186,17 +195,21 @@
         "fysieke beveiliging",
         "security coordinator",
         "security risk",
-        "informatieveiligheid"
+        "informatieveiligheid",
+        "security & information"
       ]
     },
     "handel": {
-      "naam": "Exportregels",
+      "naam": "Exportregels en compliance",
       "waarde": 0.55,
       "woorden": [
         "trade compliance",
         "export control",
         "exportcontrole",
-        "export compliance"
+        "export compliance",
+        "regulatory & compliance",
+        "compliance manager",
+        "regulatory affairs"
       ]
     },
     "markt": {
