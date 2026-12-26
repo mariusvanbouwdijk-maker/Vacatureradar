@@ -1,0 +1,1035 @@
+{
+ "tijd": "2026-12-26T05:00+00:00",
+ "klaar": true,
+ "aantal": 73,
+ "bronnen": [
+  {
+   "naam": "Destinus",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 159,
+   "past": 4,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Onodrim",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 89,
+   "past": 6,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Dawn Aerospace",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 29,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Helsing",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 153,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Anduril",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 2649,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Auterion",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 27,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "STARK",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 202,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Alpine Eagle",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 30,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Palantir",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 315,
+   "past": 4,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Tulip Tech",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 15,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Optics11",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 23,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Intelic",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 2,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ISISPACE",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 28,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Robin Radar",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 22,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "DeltaQuad",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 18,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Milrem Robotics",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "4C Strategies",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 14,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "NUNC Capital",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 3,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Sentyron",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 15,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ADSE",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 6,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "RH Marine",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 7,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Defenture",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 6,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Systematic",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "TNO",
+   "type": "kennis",
+   "ok": true,
+   "gelezen": 71,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "NLR",
+   "type": "kennis",
+   "ok": true,
+   "gelezen": 27,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "AI Armaments",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 5,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "AirHub",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Axelera AI",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 29,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Innatera",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "BSS Holland",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 10,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "cosine",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 2,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "EclecticIQ",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 0,
+   "past": 0,
+   "melding": "geen vacatures gevonden",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Elysian Aircraft",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Fortaegis",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 18,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Hadrian",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 15,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ILIAS Solutions",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 9,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Lobster Robotics",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Nedinsco",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 24,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "PhotonFirst",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 3,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Qualinx",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "SandGrain",
+   "type": "schaal",
+   "ok": false,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Spherical Systems",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 2,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Perciv AI",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Elitac Wearables",
+   "type": "schaal",
+   "ok": false,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Acecore Technologies",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 5,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Height Technologies",
+   "type": "schaal",
+   "ok": false,
+   "gelezen": 3,
+   "past": 0,
+   "melding": "de site reageerde te traag",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "High Eye",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 0,
+   "past": 0,
+   "melding": "geen vacatures gevonden",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "multiSIM",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Oceano Robotics",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 0,
+   "past": 0,
+   "melding": "geen vacatures gevonden",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "OPT/NET",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 0,
+   "past": 0,
+   "melding": "geen vacatures gevonden",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "RE-liON",
+   "type": "schaal",
+   "ok": false,
+   "gelezen": 5,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Integris Composites",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 12,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "VABO Composites",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 2,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Avy",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 2,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Fox-IT",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 63,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Planet Labs",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 123,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Nevesbu",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 11,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Starion",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 12,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Technolution",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 9,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Prodrive Technologies",
+   "type": "groot",
+   "ok": false,
+   "gelezen": 98,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Exosens",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 6,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "NIDV",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 1,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "P-X Systems",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 8,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "NAVO-innovatiefonds",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 688,
+   "past": 13,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Marktkaart defensie en ruimtevaart",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 0,
+   "past": 0,
+   "melding": "geen vacatures gevonden",
+   "volgt": 69,
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Eye Security",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 33,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Northwave",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 25,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Janes",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 8,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Recorded Future",
+   "type": "cyber",
+   "ok": true,
+   "gelezen": 70,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Comand AI",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 12,
+   "past": 4,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Swarmer",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 20,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Cambridge Aerospace",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 48,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Harmattan AI",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 196,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ARX Robotics",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 44,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Fokker Services",
+   "type": "groot",
+   "ok": true,
+   "gelezen": 37,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Airborne",
+   "type": "schaal",
+   "ok": true,
+   "gelezen": 10,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Havenbedrijf Rotterdam",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 6,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Schiphol",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 39,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ProRail",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 39,
+   "past": 2,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "NS",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 177,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Gasunie",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 6,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Enexis",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 192,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Vitens",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 27,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Eneco",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 44,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Vattenfall",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 369,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "VodafoneZiggo",
+   "type": "vitaal",
+   "ok": false,
+   "gelezen": 27,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Odido",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 76,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "SURF",
+   "type": "vitaal",
+   "ok": false,
+   "gelezen": 11,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Boskalis",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 119,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Van Oord",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 52,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Fugro",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 134,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "SBM Offshore",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 268,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Tata Steel",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 140,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Securitas",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 128,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Siemens Healthineers",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 966,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "AkzoNobel",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 218,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Just Eat Takeaway",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 140,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "bol",
+   "type": "vitaal",
+   "ok": false,
+   "gelezen": 29,
+   "past": 0,
+   "melding": "de site was even niet bereikbaar",
+   "goed_op": "2026-12-25T05:13+00:00"
+  },
+  {
+   "naam": "Unilever",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 310,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "IKEA",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 1252,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Alliander",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 179,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "KPN",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 31,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Stedin",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 57,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Vopak",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 36,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Transavia",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 16,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Tesorion",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 4,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Control Risks",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 145,
+   "past": 4,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Everbridge",
+   "type": "vitaal",
+   "ok": true,
+   "gelezen": 26,
+   "past": 1,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "ESA",
+   "type": "kennis",
+   "ok": true,
+   "gelezen": 46,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "PAX",
+   "type": "kennis",
+   "ok": true,
+   "gelezen": 3,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Werken bij de overheid",
+   "type": "lokaal",
+   "ok": true,
+   "gelezen": 309,
+   "past": 10,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "HCSS",
+   "type": "kennis",
+   "ok": true,
+   "gelezen": 2,
+   "past": 0,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Rijksoverheid",
+   "type": "rijk",
+   "ok": true,
+   "gelezen": 255,
+   "past": 11,
+   "melding": "",
+   "goed_op": "2026-12-26T05:00+00:00"
+  },
+  {
+   "naam": "Vooruitblik en events",
+   "type": "rijk",
+   "ok": false,
+   "gelezen": 3,
+   "past": 0,
+   "melding": "niet gelezen: Officier Inlichtingen en Veiligheid, Marine, functies van Defensie, events van Defensie",
+   "goed_op": "2026-12-25T05:13+00:00"
+  }
+ ],
+ "synchroon": false
+}
