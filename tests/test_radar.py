@@ -79,6 +79,14 @@ r = bronnen.volglijst(None, VL, C)
 assert [(x["org"], x["p"]) for x in r] == [("Bedrijf Een", "The Hague, Netherlands"), ("Bedrijf Twee", "The Hague, Netherlands")] and VL["_volgt"] == 2 and VL["_mis"] == ["Bedrijf Drie"], r
 n = m.maak(VL, r[0], C, False, False, "x")[0]; assert n["o"] == "Bedrijf Een" and n["p"] == "Den Haag" and n["m"] == "BE", n
 assert m.paginatekst('<script>{"menu":{"description":"kort"},"description":"\\u003Cp\\u003ESolliciteren is \\u0022nu\\u0022 mogelijk\\u003C\\/p\\u003E"}</script>') == ['Solliciteren is "nu" mogelijk']
+LOS = """<html><body><h2>Careers</h2><h3>Join the team!</h3><div class="laag"><span>Business Developer (Full-Time)</span></div><p>Delft</p><ul><li>Experience as project manager</li></ul>
+<div><a href="#">Senior Web Developer / Front-End Engineer</a></div><p>The project manager reports to the board.</p><div>Open Application Manager</div><footer><p>Office Manager</p></footer></body></html>"""
+class Los:
+    def haal(self, u, **k): return type("A", (), {"text": LOS})()
+b_ = {"url": "https://l/careers/", "plaats": "Delft"}
+assert bronnen.koppen(Los(), b_, C) == [], "zonder 'los' tellen alleen kopjes"
+r = bronnen.koppen(Los(), {**b_, "los": True}, C); assert [x["t"] for x in r] == ["Business Developer (Full-Time)", "Senior Web Developer / Front-End Engineer"], r
+namen = [b["naam"] for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"]]; assert len(namen) == len(set(namen)), "elke werkgever staat er één keer in"
 import re
 wbo = next(b for b in json.loads((m.W / "bronnen.json").read_text("utf-8"))["bronnen"] if b["naam"] == "Werken bij de overheid")
 assert not re.search(wbo["link"], "https://x/vacatures/adviseur-veiligheid-GM0363-2026-12") and re.search(wbo["link"], "https://x/vacatures/projectleider-KLU-2026-3579"), "alleen Defensie en de diensten"

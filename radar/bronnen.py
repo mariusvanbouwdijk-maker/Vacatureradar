@@ -216,8 +216,12 @@ def koppen(w, b, c):
     s, uit = BeautifulSoup(w.haal(b["url"]).text, "lxml"), {}
     for x in s(["script", "style", "nav", "header", "footer", "form"]):
         x.decompose()
-    for e in s.find_all(["h2", "h3", "h4", "h5", "summary", "button", "strong"]):
-        t = re.sub(r"\s+", " ", e.get_text(" ")).strip(" .:-–")
+    kop = ["h2", "h3", "h4", "h5", "summary", "button", "strong"]
+    for e in s.find_all(True if b.get("los") else kop):
+        t = re.sub(r"\s+", " ", e.get_text(" ")).strip()
+        if e.name not in kop and (e.name in ("li", "title", "option", "label") or t.endswith(".") or not t[:1].isupper() or any(x.get_text(strip=True) for x in e.find_all(True))):
+            continue  # losse tekst telt alleen als het hele blokje een functienaam kan zijn
+        t = t.strip(" .:-–")
         if not 7 < len(t) < 75 or not ROLWOORD.search(t) or re.search(r"[?!]|\b(we|our|ons|onze|you|je|jouw|wij|open|apply|email|contact)\b", t, re.I):
             continue
         tekst, n = [], e
